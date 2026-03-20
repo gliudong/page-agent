@@ -4,6 +4,7 @@
  *
  * ActionRecorder - Record user interactions for testing
  */
+import { IntentRecognizer } from './IntentRecognizer.js'
 import { ReplayEngine } from './ReplayEngine.js'
 import { SelectorGenerator } from './SelectorGenerator.js'
 import {
@@ -19,6 +20,7 @@ import { NavigationMonitor } from './navigation-monitor.js'
 import type {
 	ActionRecorderConfig,
 	ExportFormat,
+	IntentLabel,
 	RecordedEvent,
 	RecordingData,
 	RecordingSession,
@@ -35,6 +37,7 @@ export class ActionRecorder {
 	private optimizers: EventOptimizers
 	private navigationMonitor: NavigationMonitor
 	private selectorGenerator: SelectorGenerator
+	private intentRecognizer: IntentRecognizer
 	private startTime = 0
 	private config: Required<ActionRecorderConfig>
 
@@ -62,6 +65,7 @@ export class ActionRecorder {
 
 		this.navigationMonitor = new NavigationMonitor()
 		this.selectorGenerator = new SelectorGenerator()
+		this.intentRecognizer = new IntentRecognizer()
 	}
 
 	/**
@@ -129,6 +133,17 @@ export class ActionRecorder {
 	}
 
 	/**
+	 * Get the recognized intent of the recording
+	 */
+	getIntent(): IntentLabel | null {
+		if (this.events.length === 0) {
+			return null
+		}
+
+		return this.intentRecognizer.analyzeEvents(this.events)
+	}
+
+	/**
 	 * Export recorded events in specified format
 	 */
 	export(format: ExportFormat, events?: RecordedEvent[]): string {
@@ -139,12 +154,16 @@ export class ActionRecorder {
 			return ''
 		}
 
+		// Recognize intent
+		const intent = this.intentRecognizer.analyzeEvents(eventsToExport)
+
 		const data: RecordingData = {
 			session: {
 				startTime: this.startTime,
 				endTime: Date.now(),
 				url: window.location.href,
 				eventCount: eventsToExport.length,
+				intent,
 			},
 			events: eventsToExport,
 		}

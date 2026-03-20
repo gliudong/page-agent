@@ -14,6 +14,9 @@ export { NavigationMonitor } from './navigation-monitor.js'
 export { EventOptimizers } from './event-optimizers.js'
 export { ReplayEngine } from './ReplayEngine.js'
 export { SelectorGenerator, defaultSelectorGenerator } from './SelectorGenerator.js'
+export { IntentRecognizer, defaultIntentRecognizer } from './IntentRecognizer.js'
+export { SemanticMatcher, defaultSemanticMatcher } from './semantic-matcher.js'
+export { VisualFeedbackManager } from './visual-feedback.js'
 export {
 	handleClick,
 	handleInput,
@@ -42,4 +45,8 @@ export type {
 	EnhancedElementInfo,
 	SelectorGeneratorConfig,
 	UtilityClassPatterns,
+	IntentType,
+	IntentLabel,
+	IntentRecognizerConfig,
+	VisualFeedbackConfig,
 } from './types.js'

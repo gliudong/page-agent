@@ -70,6 +70,8 @@ export interface RecordingSession {
 	endTime: number
 	url: string
 	eventCount: number
+	/** Intent of the entire recording session (Phase 3) */
+	intent?: IntentLabel
 }
 
 /**
@@ -78,6 +80,14 @@ export interface RecordingSession {
 export interface RecordingData {
 	session: RecordingSession
 	events: RecordedEvent[]
+}
+
+/**
+ * Extended recorded event with intent (Phase 3)
+ */
+export interface ExtendedRecordedEvent extends RecordedEvent {
+	/** Intent of this specific event */
+	intent?: IntentLabel
 }
 
 /**
@@ -244,4 +254,67 @@ export interface EnhancedElementInfo extends ElementInfo {
 	semanticSelector?: string
 	/** Multiple selector strategies (for Phase 2) */
 	selectorStrategies?: SelectorStrategy[]
+}
+
+/**
+ * Intent types for user actions
+ */
+export type IntentType =
+	| 'login'
+	| 'search'
+	| 'fill_form'
+	| 'navigate'
+	| 'select'
+	| 'scroll'
+	| 'input_text'
+	| 'click_button'
+	| 'other'
+
+/**
+ * Intent label with confidence score
+ */
+export interface IntentLabel {
+	/** Identified intent type */
+	action: IntentType
+	/** Confidence score (0-1) */
+	confidence: number
+	/** Context information */
+	context: {
+		/** Form type if applicable */
+		formType?: string
+		/** Target element type */
+		targetElement?: string
+		/** Semantic description of the action */
+		semanticContext?: string
+		/** Keywords that matched */
+		matchedKeywords?: string[]
+	}
+}
+
+/**
+ * Configuration for IntentRecognizer
+ */
+export interface IntentRecognizerConfig {
+	/** Minimum confidence threshold (default: 0.7) */
+	minConfidence?: number
+	/** Whether to enable keyword matching (default: true) */
+	enableKeywordMatching?: boolean
+	/** Custom keyword patterns */
+	customKeywords?: Record<string, string[]>
+}
+
+/**
+ * Visual feedback configuration
+ */
+export interface VisualFeedbackConfig {
+	/** Whether to enable visual feedback (default: true) */
+	enabled?: boolean
+	/** Highlight duration in ms (default: 500) */
+	highlightDuration?: number
+	/** Highlight color (default: '#00ff00') */
+	highlightColor?: string
+	/** Show progress indicator (default: true) */
+	showProgress?: boolean
+	/** Show execution status (default: true) */
+	showStatus?: boolean
 }
