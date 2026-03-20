@@ -1,0 +1,42 @@
+{
+    "name": "@page-agent/recorder",
+    "version": "1.5.11",
+    "type": "module",
+    "main": "./dist/lib/recorder.js",
+    "module": "./dist/lib/recorder.js",
+    "types": "./dist/lib/ActionRecorder.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/lib/ActionRecorder.d.ts",
+            "import": "./dist/lib/recorder.js",
+            "default": "./dist/lib/recorder.js"
+        }
+    },
+    "files": [
+        "dist/"
+    ],
+    "description": "User action recorder for page-agent - Record web interactions for testing",
+    "keywords": [
+        "page-agent",
+        "recorder",
+        "testing",
+        "web-automation",
+        "playwright"
+    ],
+    "author": "Simon<gaomeng1900>",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/alibaba/page-agent.git",
+        "directory": "packages/recorder"
+    },
+    "homepage": "https://alibaba.github.io/page-agent/",
+    "scripts": {
+        "build": "vite build",
+        "prepublishOnly": "node -e \"const fs=require('fs');['LICENSE'].forEach(f=>fs.copyFileSync('../../'+f,f))\"",
+        "postpublish": "node -e \"['LICENSE'].forEach(f=>{try{require('fs').unlinkSync(f)}catch{}})\""
+    },
+    "dependencies": {
+        "@page-agent/page-controller": "workspace:*"
+    }
+}
