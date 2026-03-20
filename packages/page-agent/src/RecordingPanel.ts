@@ -49,20 +49,40 @@ export class RecordingPanel extends Panel {
 	 */
 	#setupRecordingUI(): void {
 		// Find controls section in the parent Panel's DOM
-		// The controls section is in the header, we can identify it by its structure
-		const header = this.wrapper.querySelector('.header')!
-		if (!header) return
+		// Panel wrapper structure (from Panel.ts createWrapper):
+		//   [0] background
+		//   [1] historySectionWrapper
+		//   [2] header > statusSection + controls
+		//   [3] inputSectionWrapper
 
-		const controls = header.querySelector('[class*="controls"]')!
-		if (!controls) return
+		const header = this.wrapper.children[2] as HTMLElement
+		if (!header) {
+			console.warn('[RecordingPanel] Header not found at expected position')
+			return
+		}
+
+		// Controls is the second child of header (after statusSection)
+		const controls = header.children[1] as HTMLElement
+		if (!controls) {
+			console.warn('[RecordingPanel] Controls not found at expected position')
+			return
+		}
+
+		// Verify this is the controls section by checking for buttons
+		const buttons = controls.querySelectorAll('button')
+		if (buttons.length < 2) {
+			console.warn('[RecordingPanel] Controls section does not contain expected buttons')
+			return
+		}
 
 		// Create recording button with base control button class
 		this.#recordingButton = document.createElement('button')
-		// Use the base button class from parent + recording-specific class
+		// Extract base button class from existing buttons (e.g., expandButton)
+		const existingButton = buttons[0]!
 		const baseButtonClass =
-			Array.from(controls.children[0]?.classList || []).find(
+			Array.from(existingButton.classList).find(
 				(c) => c.includes('controlButton') || c.includes('expandButton') || c.includes('stopButton')
-			) || 'controlButton'
+			) || existingButton.className
 
 		this.#recordingButton.className = `${baseButtonClass} ${styles.recordingButton}`
 		this.#recordingButton.title = this.#i18n.t('ui.panel.startRecording')
@@ -82,6 +102,8 @@ export class RecordingPanel extends Panel {
 
 		// Add event counter after the button
 		controls.insertBefore(this.#eventCounter, this.#recordingButton.nextSibling)
+
+		console.log('[RecordingPanel] Recording button added successfully')
 
 		// Setup click handler
 		this.#recordingButton.addEventListener('click', (e) => {
