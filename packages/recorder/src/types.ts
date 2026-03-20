@@ -100,3 +100,120 @@ export interface ActionRecorderConfig {
 	/** Whether to enable input merging (default: true) */
 	enableInputMerging?: boolean
 }
+
+/**
+ * Configuration for replay functionality
+ */
+export interface ReplayConfig {
+	/** Maximum number of retry attempts for each event (default: 3) */
+	maxAttempts?: number
+	/** Delay between retry attempts in ms (default: 500) */
+	retryDelay?: number
+	/** Whether to enable fallback selector strategies (default: true) */
+	enableFallback?: boolean
+	/** Wait time for DOM stability after each event in ms (default: 100) */
+	waitForStability?: number
+	/** Whether to throw error on first failure (default: false) */
+	failFast?: boolean
+}
+
+/**
+ * Statistics from replay execution
+ */
+export interface ReplayStatistics {
+	/** Total number of events to replay */
+	totalEvents: number
+	/** Number of successfully executed events */
+	successfulEvents: number
+	/** Number of failed events */
+	failedEvents: number
+	/** Total number of retry attempts */
+	retryCount: number
+	/** Total execution time in ms */
+	executionTime?: number
+}
+
+/**
+ * Result of replay execution
+ */
+export interface ReplayResult {
+	/** Whether all events were successfully replayed */
+	success: boolean
+	/** The event that failed (if any) */
+	failedEvent?: RecordedEvent
+	/** Error that caused failure (if any) */
+	error?: Error
+	/** Execution statistics */
+	statistics: ReplayStatistics
+	/** Detailed information about each event execution */
+	eventResults?: EventExecutionResult[]
+}
+
+/**
+ * Result of a single event execution
+ */
+export interface EventExecutionResult {
+	/** The event that was executed */
+	event: RecordedEvent
+	/** Whether the event was successfully executed */
+	success: boolean
+	/** Number of attempts made */
+	attempts: number
+	/** Error that occurred (if any) */
+	error?: Error
+	/** Time taken to execute in ms */
+	duration?: number
+}
+
+/**
+ * Selector strategy type (for Phase 2: multi-strategy selectors)
+ */
+export type SelectorStrategyType =
+	| 'data-testid'
+	| 'aria'
+	| 'name'
+	| 'id'
+	| 'text'
+	| 'class'
+	| 'structural'
+
+/**
+ * Single selector strategy with priority
+ */
+export interface SelectorStrategy {
+	/** The CSS selector string */
+	selector: string
+	/** Type of selector strategy */
+	type: SelectorStrategyType
+	/** Priority (1 = highest) */
+	priority: number
+	/** Robustness level */
+	robustness: 'high' | 'medium' | 'low'
+}
+
+/**
+ * Enhanced element information (for Phase 2)
+ * This extends ElementInfo with additional robustness properties
+ */
+export interface EnhancedElementInfo extends ElementInfo {
+	/** Form element name attribute */
+	name?: string
+	/** ARIA label attribute */
+	ariaLabel?: string
+	/** Test ID attribute */
+	dataTestId?: string
+	/** Cypress test attribute */
+	dataCy?: string
+	/** ARIA role */
+	role?: string
+	/** Placeholder text */
+	placeholder?: string
+	/** Link href attribute */
+	href?: string
+	/** Short selector (2-3 levels) */
+	shortSelector?: string
+	/** Semantic selector */
+	semanticSelector?: string
+	/** Multiple selector strategies (for Phase 2) */
+	selectorStrategies?: SelectorStrategy[]
+}

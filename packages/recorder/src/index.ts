@@ -12,6 +12,7 @@ export { ActionRecorder } from './ActionRecorder.js'
 export { RecordingExporter } from './exporters.js'
 export { NavigationMonitor } from './navigation-monitor.js'
 export { EventOptimizers } from './event-optimizers.js'
+export { ReplayEngine } from './ReplayEngine.js'
 export {
 	handleClick,
 	handleInput,
@@ -30,4 +31,11 @@ export type {
 	RecordingData,
 	ExportFormat,
 	ActionRecorderConfig,
+	ReplayConfig,
+	ReplayResult,
+	ReplayStatistics,
+	EventExecutionResult,
+	SelectorStrategy,
+	SelectorStrategyType,
+	EnhancedElementInfo,
 } from './types.js'

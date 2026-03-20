@@ -8,12 +8,15 @@ import { handleClick, handleInput, handleKeydown, handleScroll } from './event-h
 import { EventOptimizers } from './event-optimizers.js'
 import { RecordingExporter } from './exporters.js'
 import { NavigationMonitor } from './navigation-monitor.js'
+import { ReplayEngine } from './ReplayEngine.js'
 import type {
 	ActionRecorderConfig,
 	ExportFormat,
 	RecordedEvent,
 	RecordingData,
 	RecordingSession,
+	ReplayConfig,
+	ReplayResult,
 } from './types.js'
 
 /**
@@ -164,6 +167,69 @@ export class ActionRecorder {
 		this.events = []
 		this.startTime = 0
 		console.log('[ActionRecorder] Events cleared')
+	}
+
+	/**
+	 * Replay recorded events
+	 */
+	async replay(events?: RecordedEvent[], config?: ReplayConfig): Promise<ReplayResult> {
+		const eventsToReplay = events || this.events
+
+		if (eventsToReplay.length === 0) {
+			console.warn('[ActionRecorder] No events to replay')
+			return {
+				success: false,
+				statistics: {
+					totalEvents: 0,
+					successfulEvents: 0,
+					failedEvents: 0,
+					retryCount: 0,
+				},
+			}
+		}
+
+		console.log(`[ActionRecorder] Replaying ${eventsToReplay.length} events`)
+
+		const engine = new ReplayEngine(config)
+		const result = await engine.replay(eventsToReplay)
+
+		if (result.success) {
+			console.log(`[ActionRecorder] Replay completed successfully`)
+			console.log(`[ActionRecorder] Stats: ${result.statistics.successfulEvents}/${result.statistics.totalEvents} events, ${result.statistics.retryCount} retries`)
+		} else {
+			console.error(`[ActionRecorder] Replay failed: ${result.error?.message}`)
+			console.error(`[ActionRecorder] Failed at event: ${result.failedEvent?.type}`)
+		}
+
+		return result
+	}
+
+	/**
+	 * Load events from a JSON file and replay them
+	 */
+	async replayFile(filePath: string, config?: ReplayConfig): Promise<ReplayResult> {
+		try {
+			console.log(`[ActionRecorder] Loading recording from file: ${filePath}`)
+
+			// In browser environment, we need to fetch the file
+			if (typeof window !== 'undefined') {
+				const response = await fetch(filePath)
+				if (!response.ok) {
+					throw new Error(`Failed to load file: ${response.statusText}`)
+				}
+				const data: RecordingData = await response.json()
+				return await this.replay(data.events, config)
+			}
+
+			// In Node.js environment, use fs
+			const fs = await import('fs/promises')
+			const content = await fs.readFile(filePath, 'utf-8')
+			const data: RecordingData = JSON.parse(content)
+			return await this.replay(data.events, config)
+		} catch (error) {
+			console.error(`[ActionRecorder] Failed to replay file: ${(error as Error).message}`)
+			throw error
+		}
 	}
 
 	/**

@@ -80,7 +80,7 @@ export const RecordingExporter = {
 	},
 
 	/**
-	 * Export to Playwright test script
+	 * Export to Playwright test script with enhanced features
 	 */
 	toPlaywright(data: RecordingData): string {
 		const lines: string[] = []
@@ -90,15 +90,22 @@ export const RecordingExporter = {
 		lines.push("test('user recording', async ({ page }) => {")
 
 		// Initial navigation
+		lines.push(`	// Navigate to starting page`)
 		lines.push(`	await page.goto('${data.session.url}')`)
+		lines.push(`	await page.waitForLoadState('networkidle')`)
 		lines.push('')
 
-		// Process events
+		// Process events with error handling
+		lines.push(`	// Recorded actions (${data.session.eventCount} events)`)
+		lines.push('')
+
 		for (const event of data.events) {
 			switch (event.type) {
 				case 'navigation':
 					if (event.url && event.url !== data.session.url) {
+						lines.push(`	// Navigate to ${event.url}`)
 						lines.push(`	await page.goto('${event.url}')`)
+						lines.push(`	await page.waitForLoadState('networkidle')`)
 						lines.push('')
 					}
 					break
@@ -106,7 +113,9 @@ export const RecordingExporter = {
 				case 'click':
 					if (event.elementInfo) {
 						const selector = getBestSelector(event.elementInfo)
+						lines.push(`	// Click: ${event.elementInfo.textContent || event.elementInfo.tagName}`)
 						lines.push(`	await page.click('${selector}')`)
+						lines.push(`	await page.waitForTimeout(100)  // Wait for UI updates`)
 						lines.push('')
 					}
 					break
@@ -114,7 +123,9 @@ export const RecordingExporter = {
 				case 'input':
 					if (event.elementInfo && event.value !== undefined) {
 						const selector = getBestSelector(event.elementInfo)
+						lines.push(`	// Input: ${event.elementInfo.tagName}`)
 						lines.push(`	await page.fill('${selector}', '${event.value}')`)
+						lines.push(`	await page.waitForTimeout(100)  // Wait for input processing`)
 						lines.push('')
 					}
 					break
@@ -122,18 +133,71 @@ export const RecordingExporter = {
 				case 'scroll':
 					if (event.metadata?.scrollAmount) {
 						const amount = event.metadata.scrollAmount
+						const direction = event.metadata.scrollDirection || 'down'
+						lines.push(`	// Scroll ${direction} by ${amount}px`)
 						lines.push(`	await page.evaluate(() => window.scrollBy(0, ${amount}))`)
+						lines.push(`	await page.waitForTimeout(100)  // Wait for scroll to complete`)
 						lines.push('')
 					}
 					break
 
 				case 'keydown':
 					if (event.metadata?.key) {
+						lines.push(`	// Press key: ${event.metadata.key}`)
 						lines.push(`	await page.keyboard.press('${event.metadata.key}')`)
+						lines.push(`	await page.waitForTimeout(50)`)
 						lines.push('')
 					}
 					break
 			}
+		}
+
+		// Add assertions and completion
+		lines.push(`	// Test completed successfully`)
+		lines.push(`	// Total events: ${data.session.eventCount}`)
+		lines.push('})')
+
+		return lines.join('\n')
+	},
+
+	/**
+	 * Export to Playwright with retry logic (Phase 2 preview)
+	 * This method will be enhanced in Phase 2 with multi-strategy selectors
+	 */
+	toPlaywrightWithRetry(data: RecordingData): string {
+		const lines: string[] = []
+
+		lines.push("import { test, expect } from '@playwright/test'")
+		lines.push('')
+		lines.push("test('user recording with retry', async ({ page }) => {")
+		lines.push(`	await page.goto('${data.session.url}')`)
+		lines.push(`	await page.waitForLoadState('networkidle')`)
+		lines.push('')
+		lines.push(`	// Configure retry logic`)
+		lines.push(`	const maxRetries = 3`)
+		lines.push(`	const retryDelay = 500`)
+		lines.push('')
+
+		for (const event of data.events) {
+			if (event.type === 'click' && event.elementInfo) {
+				const selector = getBestSelector(event.elementInfo)
+				lines.push(`	// Click with retry`)
+				lines.push(`	for (let attempt = 1; attempt <= maxRetries; attempt++) {`)
+				lines.push(`		try {`)
+				lines.push(`			await page.click('${selector}', { timeout: 5000 })`)
+				lines.push(`			break  // Success, exit retry loop`)
+				lines.push(`		} catch (error) {`)
+				lines.push(`			if (attempt === maxRetries) throw error`)
+				lines.push(`			await page.waitForTimeout(retryDelay)`)
+				lines.push(`		}`)
+				lines.push(`	}`)
+				lines.push('')
+			} else if (event.type === 'input' && event.elementInfo && event.value !== undefined) {
+				const selector = getBestSelector(event.elementInfo)
+				lines.push(`	await page.fill('${selector}', '${event.value}')`)
+				lines.push('')
+			}
+			// ... other event types
 		}
 
 		lines.push('})')
