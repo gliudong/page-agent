@@ -4,11 +4,18 @@
  *
  * ActionRecorder - Record user interactions for testing
  */
-import { handleClick, handleInput, handleKeydown, handleScroll } from './event-handlers.js'
+import { ReplayEngine } from './ReplayEngine.js'
+import { SelectorGenerator } from './SelectorGenerator.js'
+import {
+	extractEnhancedElementInfo,
+	handleClick,
+	handleInput,
+	handleKeydown,
+	handleScroll,
+} from './event-handlers.js'
 import { EventOptimizers } from './event-optimizers.js'
 import { RecordingExporter } from './exporters.js'
 import { NavigationMonitor } from './navigation-monitor.js'
-import { ReplayEngine } from './ReplayEngine.js'
 import type {
 	ActionRecorderConfig,
 	ExportFormat,
@@ -27,6 +34,7 @@ export class ActionRecorder {
 	private events: RecordedEvent[] = []
 	private optimizers: EventOptimizers
 	private navigationMonitor: NavigationMonitor
+	private selectorGenerator: SelectorGenerator
 	private startTime = 0
 	private config: Required<ActionRecorderConfig>
 
@@ -53,6 +61,7 @@ export class ActionRecorder {
 		})
 
 		this.navigationMonitor = new NavigationMonitor()
+		this.selectorGenerator = new SelectorGenerator()
 	}
 
 	/**
@@ -195,7 +204,9 @@ export class ActionRecorder {
 
 		if (result.success) {
 			console.log(`[ActionRecorder] Replay completed successfully`)
-			console.log(`[ActionRecorder] Stats: ${result.statistics.successfulEvents}/${result.statistics.totalEvents} events, ${result.statistics.retryCount} retries`)
+			console.log(
+				`[ActionRecorder] Stats: ${result.statistics.successfulEvents}/${result.statistics.totalEvents} events, ${result.statistics.retryCount} retries`
+			)
 		} else {
 			console.error(`[ActionRecorder] Replay failed: ${result.error?.message}`)
 			console.error(`[ActionRecorder] Failed at event: ${result.failedEvent?.type}`)
@@ -239,7 +250,10 @@ export class ActionRecorder {
 		if (!this.isRecording) return
 
 		const recordedEvent = handleClick(event)
-		if (recordedEvent) {
+		if (recordedEvent && recordedEvent.elementInfo) {
+			// Enhance element info with multi-strategy selectors
+			const target = event.target as HTMLElement
+			recordedEvent.elementInfo = extractEnhancedElementInfo(target)
 			this.addEvent(recordedEvent)
 		}
 	}
@@ -251,7 +265,11 @@ export class ActionRecorder {
 		if (!this.isRecording) return
 
 		const recordedEvent = handleInput(event)
-		if (recordedEvent) {
+		if (recordedEvent && recordedEvent.elementInfo) {
+			// Enhance element info with multi-strategy selectors
+			const target = event.target as HTMLElement
+			recordedEvent.elementInfo = extractEnhancedElementInfo(target)
+
 			// Apply input throttling
 			const throttled = this.optimizers.throttleInput(recordedEvent)
 			if (throttled) {

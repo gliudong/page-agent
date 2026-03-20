@@ -102,6 +102,34 @@ export interface ActionRecorderConfig {
 }
 
 /**
+ * Configuration for SelectorGenerator
+ */
+export interface SelectorGeneratorConfig {
+	/** Maximum depth for structural selectors (default: 3) */
+	maxDepth?: number
+	/** Maximum number of class names to use (default: 2) */
+	maxClasses?: number
+	/** Maximum length of text content to use in selector (default: 20) */
+	maxTextLength?: number
+	/** Whether to filter utility classes (default: true) */
+	filterUtilityClasses?: boolean
+	/** Custom utility class patterns */
+	customUtilityPatterns?: RegExp[]
+}
+
+/**
+ * Utility class patterns for filtering
+ */
+export interface UtilityClassPatterns {
+	/** Tailwind CSS patterns */
+	tailwind?: RegExp[]
+	/** Bootstrap patterns */
+	bootstrap?: RegExp[]
+	/** Custom framework patterns */
+	custom?: RegExp[]
+}
+
+/**
  * Configuration for replay functionality
  */
 export interface ReplayConfig {

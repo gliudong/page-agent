@@ -13,6 +13,7 @@ export { RecordingExporter } from './exporters.js'
 export { NavigationMonitor } from './navigation-monitor.js'
 export { EventOptimizers } from './event-optimizers.js'
 export { ReplayEngine } from './ReplayEngine.js'
+export { SelectorGenerator, defaultSelectorGenerator } from './SelectorGenerator.js'
 export {
 	handleClick,
 	handleInput,
@@ -21,6 +22,7 @@ export {
 	generateXPath,
 	generateCSSSelector,
 	extractElementInfo,
+	extractEnhancedElementInfo,
 } from './event-handlers.js'
 export type {
 	RecordedEvent,
@@ -38,4 +40,6 @@ export type {
 	SelectorStrategy,
 	SelectorStrategyType,
 	EnhancedElementInfo,
+	SelectorGeneratorConfig,
+	UtilityClassPatterns,
 } from './types.js'

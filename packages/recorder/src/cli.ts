@@ -10,7 +10,6 @@
  *   npx @page-agent/recorder --version
  *   npx @page-agent/recorder --help
  */
-
 import { ActionRecorder } from './ActionRecorder.js'
 import type { ReplayConfig } from './types.js'
 
@@ -208,7 +207,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
 
 	// Handle commands
 	switch (command) {
-		case 'replay':
+		case 'replay': {
 			if (!options.file && args[0] !== 'replay') {
 				console.error('❌ Error: No file specified')
 				console.log('Run "npx @page-agent/recorder --help" for usage')
@@ -219,6 +218,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
 				await executeReplay(filePath, options)
 			}
 			break
+		}
 
 		default:
 			if (command) {

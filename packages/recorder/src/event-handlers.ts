@@ -4,7 +4,11 @@
  *
  * Event handlers for capturing user interactions
  */
-import type { ElementInfo, RecordedEvent } from './types.js'
+import { SelectorGenerator } from './SelectorGenerator.js'
+import type { ElementInfo, EnhancedElementInfo, RecordedEvent } from './types.js'
+
+// Singleton selector generator
+const selectorGenerator = new SelectorGenerator()
 
 /**
  * Generate XPath for an element
@@ -67,7 +71,7 @@ export function generateCSSSelector(element: HTMLElement): string {
 }
 
 /**
- * Extract element information
+ * Extract element information (legacy, returns ElementInfo)
  */
 export function extractElementInfo(element: HTMLElement): ElementInfo {
 	const rect = element.getBoundingClientRect()
@@ -85,6 +89,13 @@ export function extractElementInfo(element: HTMLElement): ElementInfo {
 			height: rect.height,
 		},
 	}
+}
+
+/**
+ * Extract enhanced element information with multi-strategy selectors
+ */
+export function extractEnhancedElementInfo(element: HTMLElement): EnhancedElementInfo {
+	return selectorGenerator.generateEnhancedInfo(element)
 }
 
 /**

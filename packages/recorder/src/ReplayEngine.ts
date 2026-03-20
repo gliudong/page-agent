@@ -5,11 +5,13 @@
  * Replay Engine - Executes recorded events
  */
 import type {
+	EnhancedElementInfo,
+	EventExecutionResult,
 	RecordedEvent,
 	ReplayConfig,
 	ReplayResult,
 	ReplayStatistics,
-	EventExecutionResult,
+	SelectorStrategy,
 } from './types.js'
 
 /**
@@ -177,6 +179,13 @@ export class ReplayEngine {
 			throw new Error('Click event missing elementInfo')
 		}
 
+		// Try multi-strategy selectors if available
+		if (this.hasSelectorStrategies(event.elementInfo)) {
+			await this.executeWithStrategies(event, 'click')
+			return
+		}
+
+		// Fall back to legacy single selector
 		const selector = this.getBestSelector(event.elementInfo)
 		const element = this.findElement(selector)
 
@@ -208,6 +217,13 @@ export class ReplayEngine {
 			throw new Error('Input event missing value')
 		}
 
+		// Try multi-strategy selectors if available
+		if (this.hasSelectorStrategies(event.elementInfo)) {
+			await this.executeWithStrategies(event, 'input', event.value)
+			return
+		}
+
+		// Fall back to legacy single selector
 		const selector = this.getBestSelector(event.elementInfo)
 		const element = this.findElement(selector)
 
@@ -363,13 +379,20 @@ export class ReplayEngine {
 		// Try as XPath (basic support)
 		if (selector.startsWith('/') || selector.startsWith('xpath=')) {
 			const xpath = selector.startsWith('xpath=') ? selector.slice(6) : selector
-			const result = document.evaluate(xpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null)
+			const result = document.evaluate(
+				xpath,
+				document,
+				null,
+				XPathResult.FIRST_ORDERED_NODE_TYPE,
+				null
+			)
 			return result.singleNodeValue as HTMLElement | null
 		}
 
 		// Try text selector
 		if (selector.includes(':has-text(')) {
-			const match = selector.match(/:has-text\("(.+?)"\)/)
+			const regex = /:has-text\("(.+?)"\)/
+			const match = regex.exec(selector)
 			if (match) {
 				const text = match[1]
 				const elements = document.querySelectorAll<HTMLElement>('*')
@@ -415,6 +438,105 @@ export class ReplayEngine {
 				window.addEventListener('load', () => resolve(), { once: true })
 			}
 		})
+	}
+
+	/**
+	 * Check if elementInfo has selector strategies
+	 */
+	private hasSelectorStrategies(
+		elementInfo: EnhancedElementInfo | Record<string, unknown>
+	): elementInfo is EnhancedElementInfo {
+		return (
+			'selectorStrategies' in elementInfo &&
+			Array.isArray(elementInfo.selectorStrategies) &&
+			elementInfo.selectorStrategies.length > 0
+		)
+	}
+
+	/**
+	 * Execute event using multiple selector strategies
+	 */
+	private async executeWithStrategies(
+		event: RecordedEvent,
+		actionType: 'click' | 'input',
+		value?: string
+	): Promise<void> {
+		if (!event.elementInfo || !this.hasSelectorStrategies(event.elementInfo)) {
+			throw new Error('No selector strategies available')
+		}
+
+		const strategies = event.elementInfo.selectorStrategies
+		const errors: Error[] = []
+
+		// Try each strategy in priority order
+		for (const strategy of strategies) {
+			try {
+				const element = this.findElement(strategy.selector)
+
+				if (!element) {
+					errors.push(
+						new Error(`Strategy ${strategy.type} (${strategy.selector}): Element not found`)
+					)
+					continue
+				}
+
+				// Execute the action
+				if (actionType === 'click') {
+					if (!this.isElementClickable(element)) {
+						throw new Error(`Element not clickable: ${strategy.selector}`)
+					}
+					element.click()
+				} else if (actionType === 'input') {
+					if (value === undefined) {
+						throw new Error('Input value is required')
+					}
+					this.setInputValue(element, value)
+				}
+
+				// Wait for stability
+				await this.delay(this.config.waitForStability)
+
+				// Success! Don't try other strategies
+				return
+			} catch (error) {
+				errors.push(error as Error)
+				// Try next strategy
+			}
+		}
+
+		// All strategies failed
+		const errorMessages = errors.map((e, i) => `${i + 1}. ${e.message}`).join('; ')
+		throw new Error(`All selector strategies failed: ${errorMessages}`)
+	}
+
+	/**
+	 * Set input value for different input types
+	 */
+	private setInputValue(element: HTMLElement, value: string): void {
+		if (element instanceof HTMLInputElement) {
+			const inputType = element.type
+
+			if (inputType === 'checkbox' || inputType === 'radio') {
+				const checked = value === 'checked'
+				if (element.checked !== checked) {
+					element.checked = checked
+					element.dispatchEvent(new Event('change', { bubbles: true }))
+				}
+			} else {
+				element.value = value
+				element.dispatchEvent(new Event('input', { bubbles: true }))
+				element.dispatchEvent(new Event('change', { bubbles: true }))
+			}
+		} else if (element instanceof HTMLTextAreaElement) {
+			element.value = value
+			element.dispatchEvent(new Event('input', { bubbles: true }))
+			element.dispatchEvent(new Event('change', { bubbles: true }))
+		} else if (element instanceof HTMLSelectElement) {
+			element.value = value
+			element.dispatchEvent(new Event('change', { bubbles: true }))
+		} else {
+			throw new Error(`Element is not an input element: ${element.tagName}`)
+		}
 	}
 
 	/**
