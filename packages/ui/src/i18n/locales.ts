@@ -16,6 +16,10 @@ const enUS = {
 			expand: 'Expand history',
 			collapse: 'Collapse history',
 			step: 'Step {{number}}',
+			startRecording: 'Start recording',
+			stopRecording: 'Stop recording',
+			exportRecording: 'Export Recording',
+			recordedEvents: 'Recorded {{count}} events',
 		},
 		tools: {
 			clicking: 'Clicking element [{{index}}]...',
@@ -64,6 +68,10 @@ const zhCN = {
 			expand: '展开历史',
 			collapse: '收起历史',
 			step: '步骤 {{number}}',
+			startRecording: '开始录制',
+			stopRecording: '停止录制',
+			exportRecording: '导出录制',
+			recordedEvents: '已录制 {{count}} 个事件',
 		},
 		tools: {
 			clicking: '正在点击元素 [{{index}}]...',
