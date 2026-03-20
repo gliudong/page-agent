@@ -1,0 +1,186 @@
+/* Recording-specific styles for RecordingPanel */
+/* These styles are extracted from @page-agent/ui/panel/Panel.module.css */
+
+.recordingButton {
+	position: relative;
+	transition: all 0.2s ease;
+}
+
+.recordingButton.recording {
+	color: rgb(239, 68, 68);
+	animation: recordingPulse 1.5s ease-in-out infinite;
+}
+
+.eventCounter {
+	font-size: 10px;
+	color: rgba(255, 255, 255, 0.7);
+	min-width: 16px;
+	text-align: center;
+	padding: 0 4px;
+}
+
+@keyframes recordingPulse {
+	0%,
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+	50% {
+		opacity: 0.7;
+		transform: scale(1.1);
+	}
+}
+
+.exportOverlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.5);
+	backdrop-filter: blur(4px);
+	z-index: 2147483647;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	animation: overlayFadeIn 0.2s ease;
+}
+
+@keyframes overlayFadeIn {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+.exportDialog {
+	background: rgba(30, 30, 30, 0.95);
+	backdrop-filter: blur(20px);
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 16px;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+	max-width: 480px;
+	width: 90%;
+	animation: dialogSlideIn 0.3s ease;
+}
+
+@keyframes dialogSlideIn {
+	from {
+		opacity: 0;
+		transform: translateY(20px) scale(0.95);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+.exportDialogHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 20px 24px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.exportDialogHeader h3 {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 600;
+	color: white;
+}
+
+.closeButton {
+	background: none;
+	border: none;
+	color: rgba(255, 255, 255, 0.6);
+	font-size: 24px;
+	cursor: pointer;
+	padding: 0;
+	width: 32px;
+	height: 32px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 8px;
+	transition: all 0.2s;
+}
+
+.closeButton:hover {
+	background: rgba(255, 255, 255, 0.1);
+	color: white;
+}
+
+.exportDialogContent {
+	padding: 24px;
+}
+
+.exportDialogContent p {
+	margin: 0 0 20px 0;
+	color: rgba(255, 255, 255, 0.8);
+	font-size: 14px;
+}
+
+.exportOptions {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 12px;
+}
+
+.exportOptionButton {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	padding: 20px 16px;
+	background: rgba(255, 255, 255, 0.05);
+	border: 2px solid rgba(255, 255, 255, 0.1);
+	border-radius: 12px;
+	cursor: pointer;
+	transition: all 0.2s;
+	color: white;
+	font-family: inherit;
+}
+
+.exportOptionButton:hover {
+	background: rgba(255, 255, 255, 0.1);
+	border-color: rgba(255, 255, 255, 0.2);
+	transform: translateY(-2px);
+}
+
+.exportOptionIcon {
+	font-size: 28px;
+	opacity: 0.9;
+}
+
+.exportOptionLabel {
+	font-size: 13px;
+	font-weight: 500;
+	color: white;
+}
+
+/* Need to re-export controlButton and controls styles from Panel for the recording button to work */
+.controlButton {
+	background: rgba(255, 255, 255, 0.1);
+	border: none;
+	color: white;
+	cursor: pointer;
+	padding: 8px;
+	border-radius: 8px;
+	transition: all 0.2s;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 36px;
+	height: 36px;
+	font-size: 14px;
+}
+
+.controlButton:hover {
+	background: rgba(255, 255, 255, 0.2);
+}
+
+.controls {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
