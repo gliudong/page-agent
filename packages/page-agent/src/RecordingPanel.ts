@@ -48,18 +48,34 @@ export class RecordingPanel extends Panel {
 	 * Setup recording UI elements
 	 */
 	#setupRecordingUI(): void {
-		const controls = this.wrapper.querySelector(`.${styles.controls}`)!
+		// Find controls section in the parent Panel's DOM
+		// The controls section is in the header, we can identify it by its structure
+		const header = this.wrapper.querySelector('.header')!
+		if (!header) return
 
-		// Create recording button
+		const controls = header.querySelector('[class*="controls"]')!
+		if (!controls) return
+
+		// Create recording button with base control button class
 		this.#recordingButton = document.createElement('button')
-		this.#recordingButton.className = `${styles.controlButton} ${styles.recordingButton}`
+		// Use the base button class from parent + recording-specific class
+		const baseButtonClass =
+			Array.from(controls.children[0]?.classList || []).find(
+				(c) => c.includes('controlButton') || c.includes('expandButton') || c.includes('stopButton')
+			) || 'controlButton'
+
+		this.#recordingButton.className = `${baseButtonClass} ${styles.recordingButton}`
 		this.#recordingButton.title = this.#i18n.t('ui.panel.startRecording')
 		this.#recordingButton.innerHTML = '●'
+		this.#recordingButton.setAttribute('data-page-agent-ignore', 'true')
+		this.#recordingButton.setAttribute('data-browser-use-ignore', 'true')
 
 		// Create event counter
 		this.#eventCounter = document.createElement('span')
 		this.#eventCounter.className = styles.eventCounter
 		this.#eventCounter.textContent = ''
+		this.#eventCounter.setAttribute('data-page-agent-ignore', 'true')
+		this.#eventCounter.setAttribute('data-browser-use-ignore', 'true')
 
 		// Insert recording button at the beginning of controls
 		controls.insertBefore(this.#recordingButton, controls.firstChild)
