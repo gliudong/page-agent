@@ -98,11 +98,13 @@ export function extractEnhancedElementInfo(element: HTMLElement): EnhancedElemen
 export function handleClick(event: MouseEvent): RecordedEvent | null {
 	const target = event.target as HTMLElement
 
-	// Ignore clicks on non-interactive elements
+	// Ignore clicks on non-interactive elements and Page Agent UI
 	if (
 		target.tagName === 'HTML' ||
 		target.tagName === 'BODY' ||
-		target.closest('[data-page-agent-panel]')
+		target.closest('[data-page-agent-panel]') ||
+		target.closest('[data-page-agent-ignore]') ||
+		target.closest('[data-browser-use-ignore]')
 	) {
 		return null
 	}
@@ -124,6 +126,15 @@ export function handleClick(event: MouseEvent): RecordedEvent | null {
  */
 export function handleInput(event: Event): RecordedEvent | null {
 	const target = event.target as HTMLElement
+
+	// Ignore inputs from Page Agent UI
+	if (
+		target.closest('[data-page-agent-panel]') ||
+		target.closest('[data-page-agent-ignore]') ||
+		target.closest('[data-browser-use-ignore]')
+	) {
+		return null
+	}
 
 	// Handle different input element types
 	if (target instanceof HTMLInputElement) {
