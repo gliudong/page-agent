@@ -1,12 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Semantic Matcher - Find elements by semantic properties
- *
- * Provides intelligent element matching based on semantic properties
- * rather than just structure.
- */
 import type { EnhancedElementInfo } from './types.js'
 
 /**

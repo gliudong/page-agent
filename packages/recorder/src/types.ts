@@ -1,11 +1,4 @@
 /**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Type definitions for the action recorder
- */
-
-/**
  * Supported event types for recording
  */
 export type RecordedEventType = 'click' | 'input' | 'scroll' | 'navigation' | 'keydown'

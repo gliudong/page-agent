@@ -1,11 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Selector Generator - Multi-strategy selector generation
- *
- * Generates multiple CSS selectors with different priorities and robustness levels
- */
 import {
 	DEFAULT_UTILITY_PATTERNS,
 	generateShortClassSelector,

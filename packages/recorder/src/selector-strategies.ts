@@ -1,11 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Selector Strategy Utilities
- *
- * Helper functions for generating and scoring CSS selectors
- */
 import type { SelectorStrategy, UtilityClassPatterns } from './types.js'
 
 /**

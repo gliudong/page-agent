@@ -1,9 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Export functionality for recorded events
- */
 import type { ExportFormat, RecordingData } from './types.js'
 
 /**

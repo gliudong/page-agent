@@ -1,9 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Event handlers for capturing user interactions
- */
 import { SelectorGenerator } from './SelectorGenerator.js'
 import type { ElementInfo, EnhancedElementInfo, RecordedEvent } from './types.js'
 

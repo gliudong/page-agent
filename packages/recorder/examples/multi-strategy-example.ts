@@ -1,7 +1,4 @@
 /**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
  * Example: Multi-Strategy Selector Generation
  *
  * This example demonstrates how the new multi-strategy selector generation

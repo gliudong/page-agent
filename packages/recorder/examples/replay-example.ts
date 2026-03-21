@@ -1,7 +1,4 @@
 /**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
  * Example: How to use PageAgent Recorder for recording and replaying user actions
  *
  * This example demonstrates:
@@ -11,7 +8,6 @@
  * 4. Handling errors and retries
  * 5. Working with recordings from files
  */
-
 import { ActionRecorder } from '@page-agent/recorder'
 import type { ReplayConfig } from '@page-agent/recorder'
 
@@ -47,7 +43,9 @@ async function basicExample() {
 
 	if (result.success) {
 		console.log('✅ Replay successful!')
-		console.log(`   ${result.statistics.successfulEvents}/${result.statistics.totalEvents} events executed`)
+		console.log(
+			`   ${result.statistics.successfulEvents}/${result.statistics.totalEvents} events executed`
+		)
 	} else {
 		console.log('❌ Replay failed!')
 		console.log(`   Error: ${result.error?.message}`)

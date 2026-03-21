@@ -1,12 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Intent Recognizer - Analyze user actions and identify intent
- *
- * This module analyzes sequences of recorded events to identify
- * the user's intent and provide semantic meaning to their actions.
- */
 import type { IntentLabel, IntentRecognizerConfig, IntentType, RecordedEvent } from './types.js'
 
 /**

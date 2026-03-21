@@ -1,9 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * ActionRecorder - Record user interactions for testing
- */
 import { IntentRecognizer } from './IntentRecognizer.js'
 import { ReplayEngine } from './ReplayEngine.js'
 import { SelectorGenerator } from './SelectorGenerator.js'

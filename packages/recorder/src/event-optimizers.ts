@@ -1,9 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Event optimizers for throttling, deduplication, and merging
- */
 import type { RecordedEvent } from './types.js'
 
 /**

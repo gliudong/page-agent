@@ -1,11 +1,5 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Unit tests for ReplayEngine
- */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { ReplayEngine } from '../src/ReplayEngine.js'
 import type { RecordedEvent, ReplayConfig } from '../src/types.js'
 

@@ -1,9 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Unit tests for SelectorGenerator
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SelectorGenerator } from '../src/SelectorGenerator.js'

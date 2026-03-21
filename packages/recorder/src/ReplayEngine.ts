@@ -1,9 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Replay Engine - Executes recorded events
- */
 import type {
 	EnhancedElementInfo,
 	EventExecutionResult,

@@ -1,11 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
- * Visual Feedback - Provide visual feedback during replay
- *
- * Highlights elements and shows progress during replay execution
- */
 import type { VisualFeedbackConfig } from './types.js'
 
 /**

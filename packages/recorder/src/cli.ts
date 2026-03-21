@@ -1,7 +1,4 @@
 /**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- *
  * CLI Tool for PageAgent Recorder
  *
  * Usage:

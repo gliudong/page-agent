@@ -1,7 +1,3 @@
-/**
- * Copyright (C) 2025 Alibaba Group Holding Limited
- * All rights reserved.
- */
 import type { ActionRecorder, ExportFormat, RecordedEvent } from '@page-agent/recorder'
 import { Panel, type PanelAgentAdapter, type PanelConfig } from '@page-agent/ui'
 import { I18n, type SupportedLanguage } from '@page-agent/ui'
