@@ -6,10 +6,7 @@
 	transition: all 0.2s ease;
 }
 
-.recordingButton.recording {
-	color: rgb(239, 68, 68);
-	animation: recordingPulse 1.5s ease-in-out infinite;
-}
+/* Placeholder - moved below controlButton definition for proper cascade */
 
 .eventCounter {
 	font-size: 10px;
@@ -183,4 +180,10 @@
 	display: flex;
 	gap: 8px;
 	align-items: center;
+}
+
+/* Recording state - use !important to ensure priority over base styles */
+.recordingButton.recording {
+	color: rgb(34, 197, 94) !important;
+	animation: recordingPulse 1.5s ease-in-out infinite;
 }

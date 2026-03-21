@@ -58,7 +58,7 @@ export class SemanticMatcher {
 		// Try placeholder
 		const byPlaceholder = root.querySelector(`[placeholder="${text}"]`)
 		if (byPlaceholder) {
-			return byPlaceholder
+			return byPlaceholder as HTMLElement
 		}
 
 		return null

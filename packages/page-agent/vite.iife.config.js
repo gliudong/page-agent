@@ -42,7 +42,8 @@ export default defineConfig(() => ({
 		},
 		outDir: resolve(__dirname, 'dist', 'iife'),
 		cssCodeSplit: true,
-		// minify: false,
+		minify: false, // Keep code unminified for better debugging experience
+		sourcemap: true, // Generate source maps for browser DevTools debugging
 		rollupOptions: {
 			// output: {
 			// 	// force use .js as extension
