@@ -187,3 +187,511 @@
 	color: rgb(34, 197, 94) !important;
 	animation: recordingPulse 1.5s ease-in-out infinite;
 }
+
+/* ========== Phase 4: Task Cards ========== */
+
+.taskCard {
+	background: rgba(30, 41, 59, 0.8);
+	backdrop-filter: blur(12px);
+	border: 1px solid rgba(148, 163, 184, 0.1);
+	border-radius: 12px;
+	padding: 16px;
+	margin-bottom: 12px;
+	transition: all 0.2s ease;
+}
+
+.taskCard:hover {
+	border-color: rgba(59, 130, 246, 0.3);
+	transform: translateY(-2px);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.taskCardHeader {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.taskIcon {
+	font-size: 24px;
+}
+
+.taskName {
+	flex: 1;
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	color: white;
+}
+
+.confidenceBadge {
+	background: linear-gradient(135deg, #10b981, #059669);
+	color: white;
+	padding: 2px 8px;
+	border-radius: 12px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.taskStats {
+	display: flex;
+	gap: 16px;
+	margin-bottom: 12px;
+	font-size: 12px;
+	color: rgba(255, 255, 255, 0.7);
+}
+
+.taskParameters {
+	margin-bottom: 16px;
+	padding: 12px;
+	background: rgba(0, 0, 0, 0.2);
+	border-radius: 8px;
+}
+
+.taskParameters h4 {
+	margin: 0 0 8px 0;
+	font-size: 12px;
+	color: rgba(255, 255, 255, 0.8);
+}
+
+.parameterItem {
+	display: flex;
+	gap: 8px;
+	font-size: 12px;
+	color: rgba(255, 255, 255, 0.7);
+	margin-bottom: 4px;
+}
+
+.paramKey {
+	font-weight: 600;
+	color: rgba(255, 255, 255, 0.9);
+}
+
+.paramValue {
+	color: rgba(255, 255, 255, 0.7);
+}
+
+.taskActions {
+	display: flex;
+	gap: 8px;
+}
+
+.actionButton {
+	flex: 1;
+	padding: 8px 16px;
+	border-radius: 6px;
+	font-size: 13px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: all 0.2s;
+}
+
+.btnPrimary {
+	background: linear-gradient(135deg, #3b82f6, #2563eb);
+	color: white;
+	border: none;
+}
+
+.btnPrimary:hover {
+	background: linear-gradient(135deg, #2563eb, #1d4ed8);
+	transform: translateY(-1px);
+}
+
+.btnSecondary {
+	background: rgba(255, 255, 255, 0.1);
+	color: white;
+	border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.btnSecondary:hover {
+	background: rgba(255, 255, 255, 0.2);
+}
+
+/* ========== Phase 4: Task History ========== */
+
+.historyHeader {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.historyHeader h3 {
+	flex: 1;
+	margin: 0;
+	font-size: 18px;
+	color: white;
+}
+
+.searchInput {
+	flex: 1;
+	padding: 8px 12px;
+	background: rgba(255, 255, 255, 0.1);
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	border-radius: 8px;
+	color: white;
+	font-size: 14px;
+}
+
+.searchInput::placeholder {
+	color: rgba(255, 255, 255, 0.5);
+}
+
+.filterTabs {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+
+.filterTab {
+	padding: 6px 12px;
+	background: rgba(255, 255, 255, 0.1);
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	border-radius: 6px;
+	color: rgba(255, 255, 255, 0.7);
+	font-size: 12px;
+	cursor: pointer;
+	transition: all 0.2s;
+}
+
+.filterTab:hover {
+	background: rgba(255, 255, 255, 0.2);
+}
+
+.filterTab.active {
+	background: rgba(59, 130, 246, 0.3);
+	border-color: rgba(59, 130, 246, 0.5);
+	color: white;
+}
+
+.taskList {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	max-height: 400px;
+	overflow-y: auto;
+}
+
+.emptyState {
+	text-align: center;
+	padding: 32px;
+	color: rgba(255, 255, 255, 0.5);
+	font-size: 14px;
+}
+
+/* ========== Phase 4: Replay Panel ========== */
+
+.replayPanel {
+	background: rgba(30, 41, 59, 0.95);
+	backdrop-filter: blur(20px);
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 16px;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+	max-width: 600px;
+	width: 90%;
+	max-height: 80vh;
+	overflow-y: auto;
+}
+
+.replayHeader {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 20px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.replayIcon {
+	font-size: 24px;
+}
+
+.replayHeader h3 {
+	flex: 1;
+	margin: 0;
+	font-size: 18px;
+	color: white;
+}
+
+.replayStatus {
+	font-size: 12px;
+	color: rgba(255, 255, 255, 0.7);
+}
+
+.replayStatus.success {
+	color: #10b981;
+}
+
+.replayStatus.failed {
+	color: #ef4444;
+}
+
+/* Event List */
+
+.eventList {
+	padding: 16px;
+	max-height: 300px;
+	overflow-y: auto;
+}
+
+.eventItem {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px;
+	border-radius: 6px;
+	margin-bottom: 4px;
+	font-size: 13px;
+	color: rgba(255, 255, 255, 0.8);
+	transition: all 0.2s;
+}
+
+.eventItem.statusPending {
+	background: rgba(255, 255, 255, 0.05);
+}
+
+.eventItem.statusRunning {
+	background: rgba(59, 130, 246, 0.2);
+	animation: pulse 1s infinite;
+}
+
+.eventItem.statusSuccess {
+	background: rgba(16, 185, 129, 0.2);
+}
+
+.eventItem.statusFailed {
+	background: rgba(239, 68, 68, 0.2);
+}
+
+.eventStatusIcon {
+	font-size: 16px;
+	width: 20px;
+	text-align: center;
+}
+
+.eventDescription {
+	flex: 1;
+}
+
+.eventDuration {
+	font-size: 11px;
+	color: rgba(255, 255, 255, 0.5);
+}
+
+@keyframes pulse {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.8;
+	}
+}
+
+/* ========== Phase 4: Error Handler ========== */
+
+.errorDialog {
+	background: rgba(30, 30, 30, 0.95);
+	backdrop-filter: blur(20px);
+	border: 1px solid rgba(239, 68, 68, 0.3);
+	border-radius: 16px;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+	max-width: 480px;
+	width: 90%;
+}
+
+.errorHeader {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 20px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.errorIcon {
+	font-size: 24px;
+}
+
+.errorHeader h3 {
+	flex: 1;
+	margin: 0;
+	font-size: 18px;
+	color: white;
+}
+
+.errorDetails {
+	padding: 20px;
+	color: rgba(255, 255, 255, 0.8);
+	font-size: 14px;
+}
+
+.errorDetails p {
+	margin: 0 0 12px 0;
+}
+
+.errorDetails strong {
+	color: white;
+}
+
+.errorCauses {
+	padding: 0 20px 20px;
+}
+
+.errorCauses h4 {
+	margin: 0 0 12px 0;
+	font-size: 14px;
+	color: rgba(255, 255, 255, 0.8);
+}
+
+.errorCauses ul {
+	margin: 0;
+	padding-left: 20px;
+	color: rgba(255, 255, 255, 0.7);
+	font-size: 13px;
+}
+
+.errorCauses li {
+	margin-bottom: 6px;
+}
+
+.errorActions {
+	display: flex;
+	gap: 8px;
+	padding: 20px;
+	border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* ========== Phase 4: Replay Report ========== */
+
+.replayReport {
+	background: rgba(30, 30, 30, 0.95);
+	backdrop-filter: blur(20px);
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 16px;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+	max-width: 480px;
+	width: 90%;
+}
+
+.replayReport.success {
+	border-color: rgba(16, 185, 129, 0.3);
+}
+
+.replayReport.failure {
+	border-color: rgba(239, 68, 68, 0.3);
+}
+
+.reportHeader {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 20px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.reportIcon {
+	font-size: 24px;
+}
+
+.reportHeader h3 {
+	flex: 1;
+	margin: 0;
+	font-size: 18px;
+	color: white;
+}
+
+.reportStats {
+	display: flex;
+	justify-content: space-around;
+	padding: 20px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.statItem {
+	text-align: center;
+}
+
+.statLabel {
+	display: block;
+	font-size: 12px;
+	color: rgba(255, 255, 255, 0.7);
+	margin-bottom: 4px;
+}
+
+.statValue {
+	display: block;
+	font-size: 18px;
+	font-weight: 600;
+	color: white;
+}
+
+.reportDetails {
+	padding: 20px;
+	max-height: 200px;
+	overflow-y: auto;
+}
+
+.reportDetails h4 {
+	margin: 0 0 12px 0;
+	font-size: 14px;
+	color: rgba(255, 255, 255, 0.8);
+}
+
+.eventResult {
+	padding: 8px;
+	margin-bottom: 4px;
+	border-radius: 6px;
+	font-size: 12px;
+	color: rgba(255, 255, 255, 0.8);
+}
+
+.eventResult.statusSuccess {
+	background: rgba(16, 185, 129, 0.2);
+}
+
+.eventResult.statusFailed {
+	background: rgba(239, 68, 68, 0.2);
+}
+
+.reportActions {
+	display: flex;
+	gap: 8px;
+	padding: 20px;
+	border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* ========== Phase 4: Loading States ========== */
+
+.loadingContent {
+	text-align: center;
+	padding: 32px;
+	color: white;
+}
+
+.loadingSpinner {
+	width: 40px;
+	height: 40px;
+	margin: 0 auto 16px;
+	border: 3px solid rgba(255, 255, 255, 0.2);
+	border-top-color: white;
+	border-radius: 50%;
+	animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.loadingContent p {
+	margin: 0;
+	font-size: 14px;
+	color: rgba(255, 255, 255, 0.8);
+}
+
+/* ========== Phase 4: Task Card Dialog ========== */
+
+.taskCardDialog {
+	padding: 20px;
+}

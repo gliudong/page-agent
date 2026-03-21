@@ -19,6 +19,8 @@ export interface ElementInfo {
 		width: number
 		height: number
 	}
+	/** Element attributes (Phase 4: Enhanced) */
+	attributes?: Record<string, string>
 }
 
 /**
@@ -251,12 +253,18 @@ export interface EnhancedElementInfo extends ElementInfo {
 
 /**
  * Intent types for user actions
+ * Extended for Phase 4: AI Intent Recognition
  */
 export type IntentType =
 	| 'login'
 	| 'search'
 	| 'fill_form'
 	| 'navigate'
+	| 'data_entry' // Data entry operations (NEW)
+	| 'batch_operation' // Batch operations (NEW)
+	| 'verification' // Verification operations (NEW)
+	| 'download' // Download files (NEW)
+	| 'upload' // Upload files (NEW)
 	| 'select'
 	| 'scroll'
 	| 'input_text'
@@ -294,6 +302,82 @@ export interface IntentRecognizerConfig {
 	enableKeywordMatching?: boolean
 	/** Custom keyword patterns */
 	customKeywords?: Record<string, string[]>
+}
+
+/**
+ * AI-enhanced intent result (Phase 4)
+ * Extends IntentLabel with LLM-driven analysis
+ */
+export interface AIIntentResult extends IntentLabel {
+	/** Semantic task name (e.g., "登录系统", "搜索商品") */
+	taskName: string
+	/** Extracted parameters with sensitive masking */
+	parameters: TaskParameters
+	/** AI-generated description */
+	description: string
+}
+
+/**
+ * Task parameters with sensitive data handling (Phase 4)
+ */
+export interface TaskParameters {
+	/** Parameter values (sensitive data masked) */
+	values: Record<string, string | number | boolean>
+	/** Parameter metadata */
+	metadata: {
+		/** Fields that contain sensitive data */
+		sensitiveFields: string[]
+		/** Detected parameter types */
+		types: Record<string, 'text' | 'email' | 'password' | 'number' | 'date' | 'url'>
+	}
+	/** Reusable template (e.g., {username}, {password}) */
+	template?: Record<string, string | number | boolean>
+}
+
+/**
+ * Task card data for UI display (Phase 4)
+ */
+export interface TaskCard {
+	/** Unique task ID */
+	id: string
+	/** Task name (AI-generated or user-edited) */
+	name: string
+	/** Intent analysis result */
+	intent: AIIntentResult
+	/** Recorded events */
+	events: RecordedEvent[]
+	/** Timestamp */
+	createdAt: number
+	/** Number of events */
+	eventCount: number
+	/** Estimated duration (ms) */
+	estimatedDuration?: number
+}
+
+/**
+ * Replay progress for UI updates (Phase 4)
+ */
+export interface ReplayProgress {
+	totalEvents: number
+	completedEvents: number
+	currentEventIndex: number
+	elapsedTime: number
+	estimatedTimeRemaining: number
+	speedMultiplier: number
+}
+
+/**
+ * Extended replay configuration with callbacks (Phase 4)
+ */
+export interface ExtendedReplayConfig extends ReplayConfig {
+	/** Callback before executing each event */
+	onEventStart?: (event: RecordedEvent, index: number) => void
+	/** Callback after event execution completes */
+	onEventComplete?: (result: EventExecutionResult) => void
+	/** Callback when event fails */
+	onEventFailed?: (error: Error, event: RecordedEvent, attempts: number) => void
+	/** Callback for progress updates */
+	onProgress?: (progress: ReplayProgress) => void
 }
 
 /**

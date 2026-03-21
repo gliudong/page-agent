@@ -1,8 +1,10 @@
 import type {
 	EnhancedElementInfo,
 	EventExecutionResult,
+	ExtendedReplayConfig,
 	RecordedEvent,
 	ReplayConfig,
+	ReplayProgress,
 	ReplayResult,
 	ReplayStatistics,
 	SelectorStrategy,
@@ -21,25 +23,35 @@ const DEFAULT_CONFIG: Required<ReplayConfig> = {
 
 /**
  * ReplayEngine - Executes recorded events with retry and error recovery
+ * Extended for Phase 4: Progress callbacks and pause/resume support
  */
 export class ReplayEngine {
-	private config: Required<ReplayConfig>
+	private config: Required<ExtendedReplayConfig>
+	#isPaused: boolean = false
+	#abortController: AbortController | null = null
 
 	constructor(config: ReplayConfig = {}) {
-		this.config = { ...DEFAULT_CONFIG, ...config }
+		this.config = { ...DEFAULT_CONFIG, ...config } as Required<ExtendedReplayConfig>
 	}
 
 	/**
-	 * Replay a sequence of recorded events
+	 * Replay a sequence of recorded events with progress callbacks
 	 */
 	async replay(events: RecordedEvent[]): Promise<ReplayResult> {
 		const startTime = Date.now()
 		const eventResults: EventExecutionResult[] = []
-
 		let successfulEvents = 0
 		let totalRetryCount = 0
 
-		for (const event of events) {
+		for (let i = 0; i < events.length; i++) {
+			const event = events[i]!
+
+			// Check pause state
+			await this.#waitIfPaused()
+
+			// Notify event start
+			this.config.onEventStart?.(event, i)
+
 			const eventStartTime = Date.now()
 			let eventSuccess = false
 			let attempts = 0
@@ -56,6 +68,9 @@ export class ReplayEngine {
 					break
 				} catch (error) {
 					lastError = error as Error
+
+					// Notify event failed
+					this.config.onEventFailed?.(lastError, event, attempts)
 
 					// If failFast is enabled, throw immediately
 					if (this.config.failFast) {
@@ -85,13 +100,17 @@ export class ReplayEngine {
 			const eventDuration = Date.now() - eventStartTime
 
 			// Record event result
-			eventResults.push({
+			const result: EventExecutionResult = {
 				event,
 				success: eventSuccess,
 				attempts,
 				error: eventSuccess ? undefined : lastError,
 				duration: eventDuration,
-			})
+			}
+			eventResults.push(result)
+
+			// Notify event complete
+			this.config.onEventComplete?.(result)
 
 			if (eventSuccess) {
 				successfulEvents++
@@ -113,6 +132,16 @@ export class ReplayEngine {
 				}
 			}
 
+			// Update progress
+			this.config.onProgress?.({
+				totalEvents: events.length,
+				completedEvents: i + 1,
+				currentEventIndex: i,
+				elapsedTime: Date.now() - startTime,
+				estimatedTimeRemaining: this.#estimateRemaining(events, i, startTime),
+				speedMultiplier: 1,
+			})
+
 			// Wait for DOM stability after each event
 			if (this.config.waitForStability > 0) {
 				await this.delay(this.config.waitForStability)
@@ -133,6 +162,46 @@ export class ReplayEngine {
 			},
 			eventResults,
 		}
+	}
+
+	/**
+	 * Pause replay execution
+	 */
+	pause(): void {
+		this.#isPaused = true
+	}
+
+	/**
+	 * Resume replay execution
+	 */
+	resume(): void {
+		this.#isPaused = false
+	}
+
+	/**
+	 * Stop replay execution
+	 */
+	stop(): void {
+		this.#abortController?.abort()
+	}
+
+	/**
+	 * Wait if paused
+	 */
+	async #waitIfPaused(): Promise<void> {
+		while (this.#isPaused) {
+			await new Promise((resolve) => setTimeout(resolve, 100))
+		}
+	}
+
+	/**
+	 * Estimate remaining time
+	 */
+	#estimateRemaining(events: RecordedEvent[], currentIndex: number, startTime: number): number {
+		const elapsed = Date.now() - startTime
+		const avgTimePerEvent = elapsed / (currentIndex + 1)
+		const remaining = (events.length - currentIndex - 1) * avgTimePerEvent
+		return remaining
 	}
 
 	/**

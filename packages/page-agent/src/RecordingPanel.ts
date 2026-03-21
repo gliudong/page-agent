@@ -1,6 +1,14 @@
-import type { ActionRecorder, ExportFormat, RecordedEvent } from '@page-agent/recorder'
+import type {
+	ActionRecorder,
+	ExportFormat,
+	RecordedEvent,
+	TaskCard as TaskCardData,
+} from '@page-agent/recorder'
 import { Panel, type PanelAgentAdapter, type PanelConfig } from '@page-agent/ui'
 import { I18n, type SupportedLanguage } from '@page-agent/ui'
+
+import { createTaskCard } from './TaskCard.js'
+import { TaskHistory } from './TaskHistory.js'
 
 import styles from './RecordingPanel.module.css'
 
@@ -23,6 +31,8 @@ export class RecordingPanel extends Panel {
 	#eventCounter?: HTMLElement
 	#recordingUpdateTimer: ReturnType<typeof setInterval> | null = null
 	#i18n: I18n
+	#taskHistory: TaskHistory
+	#currentOverlay?: HTMLElement
 
 	constructor(agent: PanelAgentAdapter, config: RecordingPanelConfig) {
 		// Call parent constructor (without recorder)
@@ -33,6 +43,13 @@ export class RecordingPanel extends Panel {
 
 		this.#recorder = config.recorder
 		this.#i18n = new I18n(config.language ?? 'en-US')
+
+		// Initialize task history
+		this.#taskHistory = new TaskHistory({
+			onReplay: (task) => this.#handleReplay(task),
+			onExport: (task) => this.#handleExport(task),
+			onEdit: (task) => this.#handleEdit(task),
+		})
 
 		// Setup recording UI
 		this.#setupRecordingUI()
@@ -119,9 +136,9 @@ export class RecordingPanel extends Panel {
 			const events = this.#recorder.stop()
 			this.#updateRecordingUI(false)
 
-			// Show export dialog
+			// Process and show task card
 			if (events.length > 0) {
-				this.#showExportDialog(events)
+				this.#processRecording(events)
 			}
 		} else {
 			// Start recording
@@ -171,6 +188,200 @@ export class RecordingPanel extends Panel {
 			clearInterval(this.#recordingUpdateTimer)
 			this.#recordingUpdateTimer = null
 		}
+	}
+
+	/**
+	 * Process recording and create task card
+	 */
+	async #processRecording(events: RecordedEvent[]): Promise<void> {
+		// Show loading state
+		this.#showLoadingState('AI分析中...')
+
+		try {
+			// Analyze intent (will use AI if available, otherwise fallback to keyword)
+			const taskData = await this.#analyzeIntent(events)
+
+			// Add to task history
+			this.#taskHistory.addTask(taskData)
+
+			// Show task card
+			this.#showTaskCard(taskData)
+		} catch (error) {
+			console.error('[RecordingPanel] Failed to process recording:', error)
+			// Fallback to export dialog
+			this.#showExportDialog(events)
+		}
+	}
+
+	/**
+	 * Analyze intent from recorded events
+	 */
+	async #analyzeIntent(events: RecordedEvent[]): Promise<TaskCardData> {
+		// For now, use basic intent recognition
+		// TODO: Integrate AIIntentRecognizer when LLM client is available
+		const { IntentRecognizer } = await import('@page-agent/recorder')
+		const recognizer = new IntentRecognizer()
+		const intent = recognizer.analyzeEvents(events)
+
+		// Extract parameters
+		const { TaskParameterExtractor } = await import('@page-agent/recorder')
+		const paramExtractor = new TaskParameterExtractor()
+		const parameters = paramExtractor.extractParameters(events, intent)
+
+		// Generate task name
+		const taskName = await this.#generateTaskName(events, intent)
+
+		// Estimate duration
+		const estimatedDuration = this.#estimateDuration(events)
+
+		return {
+			id: TaskHistory.generateId(),
+			name: taskName,
+			intent: {
+				...intent,
+				parameters,
+				description: intent.context.semanticContext || '',
+				taskName,
+			},
+			events,
+			createdAt: Date.now(),
+			eventCount: events.length,
+			estimatedDuration,
+		}
+	}
+
+	/**
+	 * Generate task name from events and intent
+	 */
+	async #generateTaskName(events: RecordedEvent[], intent: any): Promise<string> {
+		// Simple mapping for now
+		const actionNames: Record<string, string> = {
+			login: '登录系统',
+			search: '搜索内容',
+			fill_form: '填写表单',
+			navigate: '浏览页面',
+			data_entry: '录入数据',
+			batch_operation: '批量操作',
+			verification: '验证操作',
+			download: '下载文件',
+			upload: '上传文件',
+			other: '录制的操作',
+		}
+
+		const baseName = actionNames[intent.action] || '录制的操作'
+
+		// Try to extract context from first click event
+		for (const event of events) {
+			if (event.type === 'click' && event.elementInfo?.textContent) {
+				const text = event.elementInfo.textContent.trim()
+				if (text && text.length < 30) {
+					return `${baseName}: ${text}`
+				}
+			}
+		}
+
+		return baseName
+	}
+
+	/**
+	 * Estimate duration from events
+	 */
+	#estimateDuration(events: RecordedEvent[]): number {
+		if (events.length < 2) return 1000
+
+		const firstEvent = events[0]!
+		const lastEvent = events[events.length - 1]!
+		return lastEvent.timestamp - firstEvent.timestamp
+	}
+
+	/**
+	 * Show loading state
+	 */
+	#showLoadingState(message: string): void {
+		// Remove existing overlay
+		this.#currentOverlay?.remove()
+
+		const overlay = document.createElement('div')
+		overlay.className = styles.exportOverlay
+
+		const content = document.createElement('div')
+		content.className = styles.loadingContent
+		content.innerHTML = `
+			<div class="${styles.loadingSpinner}"></div>
+			<p>${message}</p>
+		`
+
+		overlay.appendChild(content)
+		document.body.appendChild(overlay)
+		this.#currentOverlay = overlay
+	}
+
+	/**
+	 * Show task card
+	 */
+	#showTaskCard(task: TaskCardData): void {
+		// Remove existing overlay
+		this.#currentOverlay?.remove()
+
+		const overlay = document.createElement('div')
+		overlay.className = styles.exportOverlay
+
+		// Create task card
+		const cardElement = createTaskCard(task, {
+			onReplay: (t) => {
+				overlay.remove()
+				this.#handleReplay(t)
+			},
+			onExport: (t) => {
+				overlay.remove()
+				this.#handleExport(t)
+			},
+			onEdit: (t) => {
+				overlay.remove()
+				this.#handleEdit(t)
+			},
+		})
+
+		// Wrap in dialog
+		const dialog = document.createElement('div')
+		dialog.className = styles.taskCardDialog
+		dialog.appendChild(cardElement)
+
+		overlay.appendChild(dialog)
+		document.body.appendChild(overlay)
+		this.#currentOverlay = overlay
+
+		// Close on overlay click
+		overlay.addEventListener('click', (e) => {
+			if (e.target === overlay) {
+				overlay.remove()
+			}
+		})
+	}
+
+	/**
+	 * Handle replay action
+	 */
+	#handleReplay(task: TaskCardData): void {
+		console.log('[RecordingPanel] Replay task:', task.name)
+		// TODO: Implement replay functionality
+		alert(`重放功能即将推出: ${task.name}`)
+	}
+
+	/**
+	 * Handle export action
+	 */
+	#handleExport(task: TaskCardData): void {
+		this.#downloadRecording(task.events, 'json')
+	}
+
+	/**
+	 * Handle edit action
+	 */
+	#handleEdit(task: TaskCardData): void {
+		console.log('[RecordingPanel] Edit task:', task.name)
+		// TODO: Implement edit functionality
+		alert(`编辑功能即将推出: ${task.name}`)
 	}
 
 	/**
@@ -293,6 +504,9 @@ export class RecordingPanel extends Panel {
 	override dispose(): void {
 		// Clean up recording
 		this.#stopRecordingUpdateLoop()
+
+		// Clean up overlay
+		this.#currentOverlay?.remove()
 
 		// Call parent dispose
 		super.dispose()
