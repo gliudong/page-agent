@@ -42,7 +42,7 @@ export class RecordingPanel extends Panel {
 		})
 
 		this.#recorder = config.recorder
-		this.#i18n = new I18n(config.language ?? 'en-US')
+		this.#i18n = new I18n(config.language ?? 'zh-CN')
 
 		// Initialize task history
 		this.#taskHistory = new TaskHistory({

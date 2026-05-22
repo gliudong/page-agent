@@ -4,7 +4,7 @@ const enUS = {
 		panel: {
 			ready: 'Ready',
 			thinking: 'Thinking...',
-			taskInput: 'Enter new task, describe steps in detail, press Enter to submit',
+			taskInput: 'Describe cloud console operations, AI assistant will execute for you',
 			userAnswerPrompt: 'Please answer the question above, press Enter to submit',
 			taskTerminated: 'Task terminated',
 			taskCompleted: 'Task completed',
@@ -56,7 +56,7 @@ const zhCN = {
 		panel: {
 			ready: '准备就绪',
 			thinking: '正在思考...',
-			taskInput: '输入新任务，详细描述步骤，回车提交',
+			taskInput: '描述京东云控制台操作任务，AI助手帮您执行',
 			userAnswerPrompt: '请回答上面问题，回车提交',
 			taskTerminated: '任务已终止',
 			taskCompleted: '任务结束',
