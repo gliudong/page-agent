@@ -7,13 +7,14 @@ import {
 	type ReplayConfig,
 	type ReplayResult,
 } from '@page-agent/recorder'
+import { Panel, type PanelConfig } from '@page-agent/ui'
 
 import { RecordingPanel } from './RecordingPanel'
 
 export * from '@page-agent/core'
 export { RecordingPanel } from './RecordingPanel'
 
-export type PageAgentConfig = AgentConfig & PageControllerConfig
+export type PageAgentConfig = AgentConfig & PageControllerConfig & Omit<PanelConfig, 'language'>
 
 export class PageAgent extends PageAgentCore {
 	panel: RecordingPanel
@@ -35,6 +36,7 @@ export class PageAgent extends PageAgentCore {
 		this.panel = new RecordingPanel(this, {
 			language: config.language,
 			recorder: this.recorder,
+			promptForNextTask: config.promptForNextTask,
 		})
 	}
 
