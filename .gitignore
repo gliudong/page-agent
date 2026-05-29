@@ -1,4 +1,7 @@
 # Logs
+.lh
+packages/.lh
+packages/page-agent/.lh
 logs
 *.log
 npm-debug.log*

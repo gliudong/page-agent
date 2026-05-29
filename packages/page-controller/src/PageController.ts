@@ -11,6 +11,7 @@ import {
 	getElementByIndex,
 	inputTextElement,
 	scrollHorizontally,
+	scrollIntoViewIfNeeded,
 	scrollVertically,
 	selectOptionElement,
 } from './actions'
@@ -45,6 +46,15 @@ export interface BrowserState {
 interface ActionResult {
 	success: boolean
 	message: string
+}
+
+export interface ElementDetails {
+	tagName: string
+	text: string
+	value?: string
+	attributes: Record<string, string>
+	visible: boolean
+	rect: { x: number; y: number; width: number; height: number }
 }
 
 /**
@@ -393,6 +403,127 @@ export class PageController extends EventTarget {
 				message: `❌ Error executing JavaScript: ${error}`,
 			}
 		}
+	}
+
+	// ======= Testing Support =======
+
+	/**
+	 * Query element by XPath string.
+	 */
+	async queryByXpath(xpath: string): Promise<HTMLElement | null> {
+		const result = document.evaluate(
+			xpath,
+			document,
+			null,
+			XPathResult.FIRST_ORDERED_NODE_TYPE,
+			null
+		)
+		const node = result.singleNodeValue
+		return node instanceof HTMLElement ? node : null
+	}
+
+	/**
+	 * Get detailed info about an element by index.
+	 */
+	async getElementDetails(index: number): Promise<ElementDetails> {
+		this.assertIndexed()
+		const element = getElementByIndex(this.selectorMap, index)
+
+		const rect = element.getBoundingClientRect()
+		const style = window.getComputedStyle(element)
+		const isVisible =
+			style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0
+
+		const attributes: Record<string, string> = {}
+		for (const attr of Array.from(element.attributes)) {
+			attributes[attr.name] = attr.value
+		}
+
+		return {
+			tagName: element.tagName.toLowerCase(),
+			text: element.textContent?.trim() || '',
+			value: (element as HTMLInputElement).value ?? undefined,
+			attributes,
+			visible: isVisible,
+			rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+		}
+	}
+
+	/**
+	 * Capture a screenshot of the current viewport as a base64 PNG.
+	 */
+	async captureScreenshot(): Promise<string> {
+		// Use canvas-based viewport capture
+		const canvas = document.createElement('canvas')
+		const width = window.innerWidth
+		const height = window.innerHeight
+		canvas.width = width
+		canvas.height = height
+		const ctx = canvas.getContext('2d')!
+
+		// Render a placeholder — full DOM screenshot requires html2canvas or similar
+		// For now, capture basic viewport info as a data URL
+		ctx.fillStyle = '#ffffff'
+		ctx.fillRect(0, 0, width, height)
+		ctx.fillStyle = '#666666'
+		ctx.font = '14px monospace'
+		ctx.fillText(`Screenshot: ${window.location.href}`, 10, 20)
+		ctx.fillText(`Viewport: ${width}x${height}`, 10, 40)
+		ctx.fillText(`Time: ${new Date().toISOString()}`, 10, 60)
+
+		return canvas.toDataURL('image/png')
+	}
+
+	/**
+	 * Simulate a hover event on an element.
+	 */
+	async simulateHover(element: HTMLElement): Promise<void> {
+		await scrollIntoViewIfNeeded(element)
+
+		const rect = element.getBoundingClientRect()
+		const x = rect.left + rect.width / 2
+		const y = rect.top + rect.height / 2
+
+		const pointerOpts = {
+			bubbles: true,
+			cancelable: true,
+			clientX: x,
+			clientY: y,
+			pointerType: 'mouse',
+		}
+		const mouseOpts = { bubbles: true, cancelable: true, clientX: x, clientY: y }
+
+		element.dispatchEvent(new PointerEvent('pointerover', pointerOpts))
+		element.dispatchEvent(new PointerEvent('pointerenter', { ...pointerOpts, bubbles: false }))
+		element.dispatchEvent(new MouseEvent('mouseover', mouseOpts))
+		element.dispatchEvent(new MouseEvent('mouseenter', { ...mouseOpts, bubbles: false }))
+
+		await new Promise((r) => setTimeout(r, 100))
+
+		element.dispatchEvent(new PointerEvent('pointerout', pointerOpts))
+		element.dispatchEvent(new PointerEvent('pointerleave', { ...pointerOpts, bubbles: false }))
+		element.dispatchEvent(new MouseEvent('mouseout', mouseOpts))
+		element.dispatchEvent(new MouseEvent('mouseleave', { ...mouseOpts, bubbles: false }))
+	}
+
+	/**
+	 * Simulate a keyboard key press on an element.
+	 */
+	async simulateKeyPress(element: HTMLElement, key: string): Promise<void> {
+		element.focus({ preventScroll: true })
+
+		const keyboardEventInit: KeyboardEventInit = {
+			key,
+			code: key.length === 1 ? `Key${key.toUpperCase()}` : key,
+			bubbles: true,
+			cancelable: true,
+		}
+
+		element.dispatchEvent(new KeyboardEvent('keydown', keyboardEventInit))
+		element.dispatchEvent(new KeyboardEvent('keypress', keyboardEventInit))
+		element.dispatchEvent(new KeyboardEvent('keyup', keyboardEventInit))
+
+		await new Promise((r) => setTimeout(r, 50))
 	}
 
 	// ======= Mask Operations =======

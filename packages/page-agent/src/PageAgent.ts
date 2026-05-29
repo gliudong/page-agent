@@ -1,4 +1,11 @@
-import { type AgentConfig, PageAgentCore } from '@page-agent/core'
+import {
+	type AgentConfig,
+	AiExecutor,
+	PageAgentCore,
+	type TestReport,
+	TestRunner,
+	parseTestSpec,
+} from '@page-agent/core'
 import { PageController, type PageControllerConfig } from '@page-agent/page-controller'
 import {
 	ActionRecorder,
@@ -37,6 +44,8 @@ export class PageAgent extends PageAgentCore {
 			language: config.language,
 			recorder: this.recorder,
 			promptForNextTask: config.promptForNextTask,
+			onGenerateTestDSL: (desc) => this.generateTestDSL(desc),
+			onRunTest: (dsl) => this.runTest(dsl),
 		})
 	}
 
@@ -105,5 +114,59 @@ export class PageAgent extends PageAgentCore {
 	 */
 	async replayRecordingFile(filePath: string, config?: ReplayConfig): Promise<ReplayResult> {
 		return await this.recorder.replayFile(filePath, config)
+	}
+
+	// ========== Testing API ==========
+
+	async generateTestDSL(description: string): Promise<string> {
+		const pageState = await this.pageController.getBrowserState()
+		const url = pageState.url
+
+		return `web:
+  url: ${url}
+
+tasks:
+  - name: ${description.slice(0, 50)}
+    flow:
+      - ai: ${description}
+      - sleep: 2000
+      - aiAssert: The action completed successfully
+`
+	}
+
+	async runTest(dsl: string): Promise<TestReport> {
+		const parseResult = parseTestSpec(dsl)
+		if (!parseResult.success || !parseResult.spec) {
+			throw new Error(`Invalid test DSL: ${parseResult.errors?.join(', ')}`)
+		}
+
+		const executor = new AiExecutor({
+			llm: (this as any).config,
+			pageController: this.pageController,
+		})
+
+		const runner = new TestRunner(this.pageController, {
+			executeAiAction: (prompt) => executor.executeAiAction(prompt),
+			executeAiLocate: (prompt, xpath) => executor.executeAiLocate(prompt, xpath),
+			executeAiAssert: (prompt) => executor.executeAiAssert(prompt),
+			executeAiQuery: (prompt) => executor.executeAiQuery(prompt),
+		})
+
+		return runner.run(parseResult.spec)
+	}
+
+	saveTestSpec(name: string, dsl: string): void {
+		const key = 'page-agent-test-specs'
+		const saved = JSON.parse(localStorage.getItem(key) || '[]')
+		saved.push({ name, dsl })
+		localStorage.setItem(key, JSON.stringify(saved))
+	}
+
+	loadTestSpecs(): { name: string; dsl: string }[] {
+		try {
+			return JSON.parse(localStorage.getItem('page-agent-test-specs') || '[]')
+		} catch {
+			return []
+		}
 	}
 }

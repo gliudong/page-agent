@@ -41,7 +41,7 @@
         "postpublish": "node -e \"['LICENSE'].forEach(f=>{try{require('fs').unlinkSync(f)}catch{}})\""
     },
     "dependencies": {
-        "@page-agent/page-controller": "workspace:*"
+        "@page-agent/page-controller": "*"
     },
     "devDependencies": {
         "vitest": "^2.0.0"

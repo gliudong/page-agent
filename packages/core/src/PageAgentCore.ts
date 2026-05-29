@@ -25,6 +25,7 @@ import { assert, fetchLlmsTxt, normalizeResponse, uid, waitFor } from './utils'
 
 export { tool, type PageAgentTool } from './tools'
 export type * from './types'
+export * from './testing'
 
 export type PageAgentCoreConfig = AgentConfig & { pageController: PageController }
 

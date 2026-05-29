@@ -1,3 +1,4 @@
+import { type TestReport, parseTestSpec } from '@page-agent/core'
 import type {
 	ActionRecorder,
 	ExportFormat,
@@ -17,6 +18,10 @@ import styles from './RecordingPanel.module.css'
  */
 export interface RecordingPanelConfig extends Omit<PanelConfig, 'recorder'> {
 	recorder: ActionRecorder
+	/** Callback to generate test DSL from natural language */
+	onGenerateTestDSL?: (description: string) => Promise<string>
+	/** Callback to run test from DSL */
+	onRunTest?: (dsl: string) => Promise<TestReport>
 }
 
 /**
@@ -34,6 +39,16 @@ export class RecordingPanel extends Panel {
 	#taskHistory: TaskHistory
 	#currentOverlay?: HTMLElement
 
+	// Test mode state
+	#config: RecordingPanelConfig
+	#testModeButton?: HTMLElement
+	#testContainer?: HTMLElement
+	#dslEditor?: HTMLTextAreaElement
+	#testResultContainer?: HTMLElement
+	#isTestMode = false
+
+	#currentTestReport?: TestReport
+
 	constructor(agent: PanelAgentAdapter, config: RecordingPanelConfig) {
 		// Call parent constructor (without recorder)
 		super(agent, {
@@ -41,6 +56,7 @@ export class RecordingPanel extends Panel {
 			promptForNextTask: config.promptForNextTask,
 		})
 
+		this.#config = config
 		this.#recorder = config.recorder
 		this.#i18n = new I18n(config.language ?? 'zh-CN')
 
@@ -53,6 +69,7 @@ export class RecordingPanel extends Panel {
 
 		// Setup recording UI
 		this.#setupRecordingUI()
+		this.#setupTestModeUI()
 	}
 
 	// ========== Recording functionality ==========
@@ -150,6 +167,240 @@ export class RecordingPanel extends Panel {
 	/**
 	 * Update recording UI state
 	 */
+
+	// ========== Test Mode ==========
+
+	/**
+	 * Setup test mode toggle button in header controls
+	 */
+	#setupTestModeUI(): void {
+		const header = this.wrapper.children[2] as HTMLElement
+		if (!header) return
+		const controls = header.children[1] as HTMLElement
+		if (!controls) return
+
+		const buttons = controls.querySelectorAll('button')
+		if (buttons.length < 1) return
+		const existingButton = buttons[0]!
+		const baseClass =
+			Array.from(existingButton.classList).find(
+				(c) => c.includes('controlButton') || c.includes('expandButton')
+			) || existingButton.className
+
+		this.#testModeButton = document.createElement('button')
+		this.#testModeButton.className = baseClass
+		this.#testModeButton.textContent = 'T'
+		this.#testModeButton.title = 'Toggle test mode'
+		this.#testModeButton.setAttribute('data-page-agent-ignore', 'true')
+		this.#testModeButton.setAttribute('data-browser-use-ignore', 'true')
+		this.#testModeButton.style.fontWeight = 'bold'
+		this.#testModeButton.addEventListener('click', (e) => {
+			e.stopPropagation()
+			this.#toggleTestMode()
+		})
+
+		controls.insertBefore(this.#testModeButton, controls.firstChild)
+	}
+
+	/**
+	 * Toggle between automation and test mode
+	 */
+	#toggleTestMode(): void {
+		this.#isTestMode = !this.#isTestMode
+
+		if (this.#isTestMode) {
+			this.#testModeButton!.style.color = 'rgb(59, 130, 246)'
+			this.#showTestPanel()
+		} else {
+			this.#testModeButton!.style.color = ''
+			this.#hideTestPanel()
+		}
+	}
+
+	/**
+	 * Show test panel by injecting DSL editor into the panel
+	 */
+	#showTestPanel(): void {
+		if (this.#testContainer) return // Already shown
+
+		const historyWrapper = this.wrapper.children[1] as HTMLElement
+		const inputSection = this.wrapper.children[3] as HTMLElement
+
+		// Hide history and input in test mode
+		if (historyWrapper) historyWrapper.style.display = 'none'
+		if (inputSection) inputSection.style.display = 'none'
+
+		const container = document.createElement('div')
+		container.setAttribute('data-page-agent-ignore', 'true')
+		container.setAttribute('data-browser-use-ignore', 'true')
+		container.style.cssText =
+			'padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; overflow-y: auto;'
+
+		// DSL editor
+		const editorLabel = document.createElement('div')
+		editorLabel.textContent = 'Test DSL (YAML)'
+		editorLabel.style.cssText =
+			'color: rgba(255,255,255,0.5); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;'
+		container.appendChild(editorLabel)
+
+		this.#dslEditor = document.createElement('textarea')
+		this.#dslEditor.setAttribute('data-page-agent-ignore', 'true')
+		this.#dslEditor.placeholder =
+			'web:\n  url: https://example.com\ntasks:\n  - name: My test\n    flow:\n      - ai: do something\n      - aiAssert: result should be X'
+		this.#dslEditor.style.cssText =
+			'width: 100%; min-height: 160px; background: rgba(0,0,0,0.3); color: #e0e0e0; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 8px; font-family: monospace; font-size: 11px; line-height: 1.4; resize: vertical; box-sizing: border-box;'
+		container.appendChild(this.#dslEditor)
+
+		// Buttons
+		const btnRow = document.createElement('div')
+		btnRow.style.cssText = 'display: flex; gap: 6px;'
+		btnRow.appendChild(this.#createTestBtn('Run', () => this.#handleTestRun()))
+		btnRow.appendChild(this.#createTestBtn('Save', () => this.#handleTestSave()))
+		btnRow.appendChild(this.#createTestBtn('Export', () => this.#handleTestExport()))
+		container.appendChild(btnRow)
+
+		// Result area
+		this.#testResultContainer = document.createElement('div')
+		this.#testResultContainer.setAttribute('data-page-agent-ignore', 'true')
+		this.#testResultContainer.style.cssText = 'min-height: 0;'
+		container.appendChild(this.#testResultContainer)
+
+		this.#testContainer = container
+		this.wrapper.insertBefore(container, inputSection)
+	}
+
+	/**
+	 * Hide test panel and restore normal panel UI
+	 */
+	#hideTestPanel(): void {
+		if (this.#testContainer) {
+			this.#testContainer.remove()
+			this.#testContainer = undefined
+		}
+
+		const historyWrapper = this.wrapper.children[1] as HTMLElement
+		const inputSection = this.wrapper.children[3] as HTMLElement
+		if (historyWrapper) historyWrapper.style.display = ''
+		if (inputSection) inputSection.style.display = ''
+	}
+
+	#createTestBtn(text: string, onClick: () => void): HTMLButtonElement {
+		const btn = document.createElement('button')
+		btn.setAttribute('data-page-agent-ignore', 'true')
+		btn.textContent = text
+		btn.style.cssText =
+			'padding: 4px 12px; background: rgba(59,130,246,0.7); color: white; border: none; border-radius: 4px; font-size: 11px; cursor: pointer;'
+		btn.addEventListener('mouseenter', () => {
+			btn.style.background = 'rgba(59,130,246,1)'
+		})
+		btn.addEventListener('mouseleave', () => {
+			btn.style.background = 'rgba(59,130,246,0.7)'
+		})
+		btn.addEventListener('click', (e) => {
+			e.stopPropagation()
+			onClick()
+		})
+		return btn
+	}
+
+	async #handleTestRun(): Promise<void> {
+		if (!this.#dslEditor || !this.#config.onRunTest) return
+		const dsl = this.#dslEditor.value.trim()
+		if (!dsl) return
+
+		const parsed = parseTestSpec(dsl)
+		if (!parsed.success) {
+			this.#showTestMessage(`Parse error: ${parsed.errors?.join(', ')}`)
+			return
+		}
+
+		this.#testResultContainer!.innerHTML =
+			'<div style="color: rgba(59,130,246,0.8); font-size: 11px;">Running...</div>'
+
+		try {
+			const report = await this.#config.onRunTest(dsl)
+			this.#currentTestReport = report
+			this.#renderTestReport(report)
+		} catch (error) {
+			this.#showTestMessage(`Failed: ${(error as Error).message}`)
+		}
+	}
+
+	#handleTestSave(): void {
+		if (!this.#dslEditor) return
+		const dsl = this.#dslEditor.value.trim()
+		if (!dsl) return
+		const parsed = parseTestSpec(dsl)
+		if (!parsed.success || !parsed.spec) return
+		const name = parsed.spec.tasks.map((t) => t.name).join(' / ') || 'Untitled'
+		const saved = JSON.parse(localStorage.getItem('page-agent-test-specs') || '[]')
+		saved.push({ name, dsl })
+		localStorage.setItem('page-agent-test-specs', JSON.stringify(saved))
+		this.#showTestMessage(`Saved: ${name}`)
+	}
+
+	#handleTestExport(): void {
+		if (!this.#currentTestReport) {
+			this.#showTestMessage('No report. Run a test first.')
+			return
+		}
+		const blob = new Blob([JSON.stringify(this.#currentTestReport, null, 2)], {
+			type: 'application/json',
+		})
+		const url = URL.createObjectURL(blob)
+		const a = document.createElement('a')
+		a.href = url
+		a.download = `test-report-${Date.now()}.json`
+		a.click()
+		URL.revokeObjectURL(url)
+	}
+
+	#renderTestReport(report: TestReport): void {
+		if (!this.#testResultContainer) return
+		const { summary } = report
+		const rate = summary.total > 0 ? Math.round((summary.passed / summary.total) * 100) : 0
+		const color =
+			rate === 100
+				? 'rgba(34,197,94,0.8)'
+				: rate > 50
+					? 'rgba(234,179,8,0.8)'
+					: 'rgba(239,68,68,0.8)'
+		let html = `<div style="padding:8px;background:rgba(0,0,0,0.3);border-radius:6px;border-left:3px solid ${color};margin-bottom:6px;">`
+		html += `<div style="font-size:14px;font-weight:600;color:${color};">${rate}% Passed</div>`
+		html += `<div style="color:rgba(255,255,255,0.5);font-size:10px;">${summary.passed}/${summary.total} · ${report.totalDuration}ms</div></div>`
+		for (const task of report.tasks) {
+			const tc = task.status === 'passed' ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'
+			html += `<div style="border:1px solid rgba(255,255,255,0.08);border-radius:6px;margin-bottom:4px;overflow:hidden;">`
+			html += `<div style="padding:6px 8px;background:${tc};font-size:11px;font-weight:500;">${task.status === 'passed' ? '✓' : '✗'} ${task.name} (${task.duration}ms)</div>`
+			for (const step of task.steps) {
+				const si = step.status === 'passed' ? '✓' : step.status === 'skipped' ? '⊘' : '✗'
+				const sc =
+					step.status === 'passed'
+						? 'rgba(34,197,94,0.7)'
+						: step.status === 'skipped'
+							? 'rgba(148,163,184,0.4)'
+							: 'rgba(239,68,68,0.7)'
+				html += `<div style="padding:3px 8px;font-size:10px;border-top:1px solid rgba(255,255,255,0.04);"><span style="color:${sc};">${si}</span> <span style="color:rgba(255,255,255,0.7);">${this.#escapeHtml(step.instruction)}</span> <span style="color:rgba(255,255,255,0.3);">${step.duration}ms</span>`
+				if (step.error)
+					html += `<div style="color:rgba(239,68,68,0.7);margin-left:12px;">${this.#escapeHtml(step.error)}</div>`
+				html += `</div>`
+			}
+			html += `</div>`
+		}
+		this.#testResultContainer.innerHTML = html
+	}
+
+	#showTestMessage(msg: string): void {
+		if (!this.#testResultContainer) return
+		this.#testResultContainer.innerHTML = `<div style="padding:6px;color:rgba(255,255,255,0.5);font-size:11px;">${this.#escapeHtml(msg)}</div>`
+	}
+
+	#escapeHtml(str: string): string {
+		const d = document.createElement('div')
+		d.textContent = str
+		return d.innerHTML
+	}
+
 	#updateRecordingUI(isRecording: boolean): void {
 		if (!this.#recordingButton) return
 
@@ -507,6 +758,9 @@ export class RecordingPanel extends Panel {
 
 		// Clean up overlay
 		this.#currentOverlay?.remove()
+
+		// Clean up test mode
+		if (this.#isTestMode) this.#hideTestPanel()
 
 		// Call parent dispose
 		super.dispose()
