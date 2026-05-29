@@ -310,7 +310,7 @@ export class RecordingPanel extends Panel {
 
 		const parsed = parseTestSpec(dsl)
 		if (!parsed.success) {
-			this.#showTestMessage(`Parse error: ${parsed.errors?.join(', ')}`)
+			this.#showTestMessage(`Parse error:\n${parsed.errors?.join('\n')}`, true)
 			return
 		}
 
@@ -322,7 +322,7 @@ export class RecordingPanel extends Panel {
 			this.#currentTestReport = report
 			this.#renderTestReport(report)
 		} catch (error) {
-			this.#showTestMessage(`Failed: ${(error as Error).message}`)
+			this.#showTestMessage(`Failed: ${(error as Error).message}`, true)
 		}
 	}
 
@@ -390,9 +390,11 @@ export class RecordingPanel extends Panel {
 		this.#testResultContainer.innerHTML = html
 	}
 
-	#showTestMessage(msg: string): void {
+	#showTestMessage(msg: string, isError = false): void {
 		if (!this.#testResultContainer) return
-		this.#testResultContainer.innerHTML = `<div style="padding:6px;color:rgba(255,255,255,0.5);font-size:11px;">${this.#escapeHtml(msg)}</div>`
+		const color = isError ? 'rgba(239,68,68,0.9)' : 'rgba(255,255,255,0.5)'
+		const border = isError ? 'border-left:3px solid rgba(239,68,68,0.7);' : ''
+		this.#testResultContainer.innerHTML = `<div style="padding:6px 8px;color:${color};font-size:11px;background:rgba(0,0,0,0.2);border-radius:4px;${border}white-space:pre-wrap;word-break:break-all;margin-top:2px;">${this.#escapeHtml(msg)}</div>`
 	}
 
 	#escapeHtml(str: string): string {
