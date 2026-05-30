@@ -452,6 +452,80 @@ export class PageController extends EventTarget {
 	/**
 	 * Capture a screenshot of the current viewport as a base64 PNG.
 	 */
+
+	/**
+	 * Find the selector index for a given DOM element.
+	 * Uses the internal selectorMap to reverse-lookup the element.
+	 * Returns -1 if the element is not found in the map.
+	 */
+	findElementIndex(element: HTMLElement): number {
+		this.assertIndexed()
+		for (const [index, node] of this.selectorMap) {
+			if (node.ref === element) return index
+		}
+		for (const [index, node] of this.selectorMap) {
+			if (node.ref && node.ref.contains(element)) return index
+		}
+		return -1
+	}
+
+	/**
+	 * Simulate a hover event on an element by index.
+	 */
+	async hoverElement(index: number): Promise<ActionResult> {
+		this.assertIndexed()
+		const element = getElementByIndex(this.selectorMap, index)
+		await scrollIntoViewIfNeeded(element)
+
+		const rect = element.getBoundingClientRect()
+		const x = rect.left + rect.width / 2
+		const y = rect.top + rect.height / 2
+
+		const pointerOpts = {
+			bubbles: true,
+			cancelable: true,
+			clientX: x,
+			clientY: y,
+			pointerType: 'mouse',
+		}
+		const mouseOpts = { bubbles: true, cancelable: true, clientX: x, clientY: y }
+
+		element.dispatchEvent(new PointerEvent('pointerover', pointerOpts))
+		element.dispatchEvent(new PointerEvent('pointerenter', { ...pointerOpts, bubbles: false }))
+		element.dispatchEvent(new MouseEvent('mouseover', mouseOpts))
+		element.dispatchEvent(new MouseEvent('mouseenter', { ...mouseOpts, bubbles: false }))
+
+		await new Promise((r) => setTimeout(r, 100))
+
+		element.dispatchEvent(new PointerEvent('pointerout', pointerOpts))
+		element.dispatchEvent(new PointerEvent('pointerleave', { ...pointerOpts, bubbles: false }))
+		element.dispatchEvent(new MouseEvent('mouseout', mouseOpts))
+		element.dispatchEvent(new MouseEvent('mouseleave', { ...mouseOpts, bubbles: false }))
+
+		return { success: true, message: `✅ Hovered element (${index})` }
+	}
+
+	/**
+	 * Simulate a keyboard key press on an element by index.
+	 */
+	async pressKey(index: number, key: string): Promise<ActionResult> {
+		this.assertIndexed()
+		const element = getElementByIndex(this.selectorMap, index)
+		element.focus({ preventScroll: true })
+
+		const keyboardEventInit: KeyboardEventInit = {
+			key,
+			code: key.length === 1 ? `Key${key.toUpperCase()}` : key,
+			bubbles: true,
+			cancelable: true,
+		}
+		element.dispatchEvent(new KeyboardEvent('keydown', keyboardEventInit))
+		element.dispatchEvent(new KeyboardEvent('keypress', keyboardEventInit))
+		element.dispatchEvent(new KeyboardEvent('keyup', keyboardEventInit))
+
+		return { success: true, message: `✅ Pressed ${key} on element (${index})` }
+	}
+
 	async captureScreenshot(): Promise<string> {
 		// Use canvas-based viewport capture
 		const canvas = document.createElement('canvas')

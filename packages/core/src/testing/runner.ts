@@ -41,7 +41,7 @@ export class TestRunner {
 		// Navigate to initial URL if specified
 		if (spec.web?.url) {
 			window.location.href = spec.web.url
-			await this.sleep(1000) // Wait for initial page load
+			await this.sleep(1000)
 		}
 
 		const context: RunContext = { data: {} }
@@ -134,39 +134,34 @@ export class TestRunner {
 					break
 
 				case 'aiTap': {
-					const el = await this.callbacks.executeAiLocate((step as any).aiTap, (step as any).xpath)
-					await this.pageController.clickElement(await this.elementToIndex(el))
-					result = `Tapped element: ${(step as any).aiTap}`
+					const s = step as any
+					const index = await this.callbacks.executeAiLocate(s.aiTap, s.xpath)
+					const r = await this.pageController.clickElement(index)
+					result = r.message
 					break
 				}
 
 				case 'aiHover': {
-					const el = await this.callbacks.executeAiLocate(
-						(step as any).aiHover,
-						(step as any).xpath
-					)
-					await this.pageController.simulateHover(el)
-					result = `Hovered element: ${(step as any).aiHover}`
+					const s = step as any
+					const index = await this.callbacks.executeAiLocate(s.aiHover, s.xpath)
+					const r = await this.pageController.hoverElement(index)
+					result = r.message
 					break
 				}
 
 				case 'aiInput': {
-					const el = await this.callbacks.executeAiLocate(
-						(step as any).aiInput,
-						(step as any).xpath
-					)
-					await this.pageController.inputText(await this.elementToIndex(el), (step as any).value)
-					result = `Input "${(step as any).value}" into: ${(step as any).aiInput}`
+					const s = step as any
+					const index = await this.callbacks.executeAiLocate(s.aiInput, s.xpath)
+					const r = await this.pageController.inputText(index, s.value)
+					result = r.message
 					break
 				}
 
 				case 'aiKeyboardPress': {
-					const el = await this.callbacks.executeAiLocate(
-						(step as any).aiKeyboardPress,
-						(step as any).xpath
-					)
-					await this.pageController.simulateKeyPress(el, (step as any).keyName)
-					result = `Pressed ${(step as any).keyName} on: ${(step as any).aiKeyboardPress}`
+					const s = step as any
+					const index = await this.callbacks.executeAiLocate(s.aiKeyboardPress, s.xpath)
+					const r = await this.pageController.pressKey(index, s.keyName)
+					result = r.message
 					break
 				}
 
@@ -327,37 +322,6 @@ export class TestRunner {
 		if (value) return `${type}: ${prompt} (value: ${value})`
 		if (keyName) return `${type}: ${prompt} (key: ${keyName})`
 		return `${type}: ${prompt}`
-	}
-
-	/**
-	 * Try to map an HTMLElement to its index in the selectorMap.
-	 * Falls back to using the element directly if not found.
-	 */
-	private async elementToIndex(element: HTMLElement): Promise<number> {
-		// Update tree to ensure selectorMap is fresh
-		await this.pageController.updateTree()
-		// We need to find the element in the selectorMap
-		// This is a workaround since selectorMap is private
-		// For now, we use the browser state to find the index
-		const state = await this.pageController.getBrowserState()
-		// The index is not directly accessible from outside, so we execute JS to find it
-		const result = await this.pageController.executeJavascript(`
-			(() => {
-				const elements = document.querySelectorAll('[data-index]');
-				for (const el of elements) {
-					if (el === arguments[0] || el.contains(arguments[0])) {
-						return parseInt(el.getAttribute('data-index'));
-					}
-				}
-				return -1;
-			})()
-		`)
-
-		const index = parseInt(result.message.replace('✅ Executed JavaScript. Result: ', ''))
-		if (!isNaN(index) && index >= 0) return index
-
-		// If we can't find the index, throw — the caller should use the element directly
-		throw new Error(`Could not find element index for: ${element.tagName}`)
 	}
 
 	private sleep(ms: number): Promise<void> {

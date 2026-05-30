@@ -1,6 +1,6 @@
 import type { LLM } from '@page-agent/llms'
 import type { PageController } from '@page-agent/page-controller'
-import type * as z from 'zod/v4'
+import * as z from 'zod/v4'
 
 import type { AiCallbacks } from './types'
 
@@ -9,18 +9,37 @@ export interface AiExecutorConfig {
 	pageController: PageController
 }
 
+// ======= MacroTool schemas for structured LLM output =======
+
+const LocateOutputSchema = z.object({
+	index: z.number().int().min(0).describe('The index of the matching element'),
+})
+
+const AssertOutputSchema = z.object({
+	passed: z.boolean().describe('Whether the assertion passed'),
+	reason: z.string().describe('Explanation of the judgment'),
+})
+
+const QueryOutputSchema = z.object({
+	data: z.record(z.string(), z.unknown()).describe('The extracted data as a JSON object'),
+})
+
+const ActionOutputSchema = z.object({
+	result: z.string().describe('Description of what was done or why it failed'),
+})
+
 /**
  * Provides AI callback implementations for TestRunner.
  *
- * Uses the existing LLM instance to:
- * - Execute actions (reuse agent tool loop)
- * - Locate elements by natural language
- * - Evaluate assertions
- * - Extract structured data
+ * Uses MacroTool pattern (same as PageAgentCore) to ensure:
+ * - LLM output is structured via Zod schema validation
+ * - autoFixer handles format variations across models
+ * - Retry logic covers transient failures
  */
 export class AiExecutor implements AiCallbacks {
 	private llm: LLM
 	private pageController: PageController
+	private abortController = new AbortController()
 
 	constructor(config: AiExecutorConfig) {
 		this.llm = config.llm
@@ -36,27 +55,39 @@ export class AiExecutor implements AiCallbacks {
 				content: `You are a browser automation assistant. Execute the requested action on the current page.
 
 Current page state:
-${pageState}
-
-Respond with a brief description of what you did. If the action cannot be completed, explain why.`,
+${pageState}`,
 			},
 			{ role: 'user' as const, content: prompt },
 		]
 
-		const result = await this.llm.invoke(messages, undefined as any, undefined as any, {
-			normalizeResponse: (res: any) => res,
+		const actionTool = {
+			ActionOutput: {
+				description:
+					'Report what you did on the page. If the action cannot be completed, explain why.',
+				inputSchema: ActionOutputSchema,
+				execute: async (input: z.infer<typeof ActionOutputSchema>) => input,
+			},
+		}
+
+		const result = await this.llm.invoke(messages, actionTool, this.abortController.signal, {
+			toolChoiceName: 'ActionOutput',
 		})
-		return typeof result === 'string' ? result : JSON.stringify(result)
+
+		return (result.toolResult as { result: string }).result
 	}
 
-	async executeAiLocate(prompt: string, xpath?: string): Promise<HTMLElement> {
+	async executeAiLocate(prompt: string, xpath?: string): Promise<number> {
 		// If xpath provided, try it first
 		if (xpath) {
 			const el = await this.pageController.queryByXpath(xpath)
-			if (el) return el
+			if (el) {
+				await this.pageController.updateTree()
+				const index = this.pageController.findElementIndex(el)
+				if (index >= 0) return index
+			}
 		}
 
-		// Fallback to AI locating
+		// AI locate via MacroTool
 		const pageState = await this.getPageState()
 
 		const messages = [
@@ -67,59 +98,32 @@ Respond with a brief description of what you did. If the action cannot be comple
 Current page state:
 ${pageState}
 
-Respond with ONLY the index number of the element that matches the description. If no element matches, respond with -1.`,
+Interactive elements are marked with [index] prefix. You must respond with the index number of the element that best matches the description.`,
 			},
-			{ role: 'user' as const, content: prompt },
+			{
+				role: 'user' as const,
+				content: `Find the element: ${prompt}`,
+			},
 		]
 
-		const result = await this.llm.invoke(messages, undefined as any, undefined as any, {
-			normalizeResponse: (res: any) => res,
+		const locateTool = {
+			LocateOutput: {
+				description:
+					'Report the index of the element that matches the user description. If no element matches, set index to -1.',
+				inputSchema: LocateOutputSchema,
+				execute: async (input: z.infer<typeof LocateOutputSchema>) => input,
+			},
+		}
+
+		const result = await this.llm.invoke(messages, locateTool, this.abortController.signal, {
+			toolChoiceName: 'LocateOutput',
 		})
 
-		const text = typeof result === 'string' ? result : JSON.stringify(result)
-		const indexStr = text.trim()
-		const match = /\d+/.exec(indexStr)
-		const index = parseInt(match?.[0] || '-1')
-
+		const { index } = result.toolResult as { index: number }
 		if (index < 0) {
 			throw new Error(`Could not locate element: "${prompt}"`)
 		}
-
-		// Get the element via PageController
-		await this.pageController.updateTree()
-		const clickResult = await this.pageController.clickElement(index)
-		// We clicked just to get the element — undo is not needed as we just need the reference
-		// The element is already in the DOM, clickElement already found it internally
-
-		// Re-query via xpath that we can derive from index
-		// Since selectorMap is private, use a workaround: execute JS to get the indexed element
-		const jsResult = await this.pageController.executeJavascript(
-			`document.querySelector('[data-index="${index}"]')`
-		)
-
-		if (!jsResult.success) {
-			throw new Error(`Element at index ${index} not found in DOM`)
-		}
-
-		// The executeJavascript returns a string message, but we need the actual element
-		// We need to use a different approach — get the element directly
-		const elResult = await this.pageController.executeJavascript(
-			`(() => {
-				const el = document.querySelector('[data-index="${index}"]');
-				if (!el) return null;
-				// Return a unique marker that we can use to find the element
-				el.setAttribute('data-test-target', 'true');
-				return el.tagName;
-			})()`
-		)
-
-		const targetEl = document.querySelector('[data-test-target="true"]') as HTMLElement | null
-		if (targetEl) {
-			targetEl.removeAttribute('data-test-target')
-			return targetEl
-		}
-
-		throw new Error(`Could not get DOM reference for element at index ${index}`)
+		return index
 	}
 
 	async executeAiAssert(prompt: string): Promise<{ passed: boolean; reason: string }> {
@@ -131,30 +135,28 @@ Respond with ONLY the index number of the element that matches the description. 
 				content: `You are a test assertion evaluator. Given the current page state and an assertion description, determine if the assertion passes.
 
 Current page state:
-${pageState}
-
-Respond in the following JSON format only:
-{"passed": true/false, "reason": "explanation of your judgment"}`,
+${pageState}`,
 			},
-			{ role: 'user' as const, content: `Assertion: ${prompt}` },
+			{
+				role: 'user' as const,
+				content: `Assertion: ${prompt}`,
+			},
 		]
 
-		const result = await this.llm.invoke(messages, undefined as any, undefined as any, {
-			normalizeResponse: (res: any) => res,
-		})
-
-		try {
-			const text = typeof result === 'string' ? result : JSON.stringify(result)
-			const jsonMatch = /\{[\s\S]*\}/.exec(text)
-			if (jsonMatch) {
-				return JSON.parse(jsonMatch[0])
-			}
-		} catch {
-			// Fall through
+		const assertTool = {
+			AssertOutput: {
+				description:
+					'Evaluate the assertion against the page state. Report whether it passed and explain why.',
+				inputSchema: AssertOutputSchema,
+				execute: async (input: z.infer<typeof AssertOutputSchema>) => input,
+			},
 		}
 
-		const rawText = typeof result === 'string' ? result : JSON.stringify(result)
-		return { passed: false, reason: `Could not parse assertion result: ${rawText}` }
+		const result = await this.llm.invoke(messages, assertTool, this.abortController.signal, {
+			toolChoiceName: 'AssertOutput',
+		})
+
+		return result.toolResult as { passed: boolean; reason: string }
 	}
 
 	async executeAiQuery(prompt: string): Promise<Record<string, unknown>> {
@@ -166,29 +168,27 @@ Respond in the following JSON format only:
 				content: `You are a data extraction assistant. Given the current page state and an extraction request, extract the requested data.
 
 Current page state:
-${pageState}
-
-Respond with ONLY a JSON object containing the extracted data. No other text.`,
+${pageState}`,
 			},
-			{ role: 'user' as const, content: prompt },
+			{
+				role: 'user' as const,
+				content: prompt,
+			},
 		]
 
-		const result = await this.llm.invoke(messages, undefined as any, undefined as any, {
-			normalizeResponse: (res: any) => res,
-		})
-
-		try {
-			const text = typeof result === 'string' ? result : JSON.stringify(result)
-			const jsonMatch = /\{[\s\S]*\}/.exec(text)
-			if (jsonMatch) {
-				return JSON.parse(jsonMatch[0])
-			}
-		} catch {
-			// Fall through
+		const queryTool = {
+			QueryOutput: {
+				description: 'Extract the requested data from the page state as a JSON object.',
+				inputSchema: QueryOutputSchema,
+				execute: async (input: z.infer<typeof QueryOutputSchema>) => input,
+			},
 		}
 
-		const rawText = typeof result === 'string' ? result : JSON.stringify(result)
-		return { error: 'Could not parse extraction result', raw: rawText }
+		const result = await this.llm.invoke(messages, queryTool, this.abortController.signal, {
+			toolChoiceName: 'QueryOutput',
+		})
+
+		return (result.toolResult as { data: Record<string, unknown> }).data
 	}
 
 	private async getPageState(): Promise<string> {
