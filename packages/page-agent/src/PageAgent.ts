@@ -6,6 +6,7 @@ import {
 	TestRunner,
 	parseTestSpec,
 } from '@page-agent/core'
+import { LLM } from '@page-agent/llms'
 import { PageController, type PageControllerConfig } from '@page-agent/page-controller'
 import {
 	ActionRecorder,
@@ -141,8 +142,9 @@ tasks:
 		}
 
 		const executor = new AiExecutor({
-			llm: (this as any).config,
+			llm: new LLM(this.config as any),
 			pageController: this.pageController,
+			runTask: (task) => this.execute(task).then((r) => r.data),
 		})
 
 		const runner = new TestRunner(this.pageController, {

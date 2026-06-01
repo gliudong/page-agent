@@ -2,11 +2,16 @@ import type { LLM } from '@page-agent/llms'
 import type { PageController } from '@page-agent/page-controller'
 import * as z from 'zod/v4'
 
+import ASSERT_PROMPT from '../prompts/test_assert_prompt.md?raw'
+import LOCATE_PROMPT from '../prompts/test_locate_prompt.md?raw'
+import QUERY_PROMPT from '../prompts/test_query_prompt.md?raw'
 import type { AiCallbacks } from './types'
 
 export interface AiExecutorConfig {
 	llm: LLM
 	pageController: PageController
+	/** Optional: invoke full agent loop for executeAiAction. Falls back to report-only LLM call when absent. */
+	runTask?: (task: string) => Promise<string>
 }
 
 // ======= MacroTool schemas for structured LLM output =======
@@ -39,14 +44,22 @@ const ActionOutputSchema = z.object({
 export class AiExecutor implements AiCallbacks {
 	private llm: LLM
 	private pageController: PageController
+	private config: AiExecutorConfig
 	private abortController = new AbortController()
 
 	constructor(config: AiExecutorConfig) {
 		this.llm = config.llm
 		this.pageController = config.pageController
+		this.config = config
 	}
 
 	async executeAiAction(prompt: string): Promise<string> {
+		// Delegate to full agent loop when available (LLM has real click/input/scroll tools)
+		if (this.config.runTask) {
+			return this.config.runTask(prompt)
+		}
+
+		// Fallback: report-only LLM call without real page tools
 		const pageState = await this.getPageState()
 
 		const messages = [
@@ -91,18 +104,10 @@ ${pageState}`,
 		const pageState = await this.getPageState()
 
 		const messages = [
-			{
-				role: 'system' as const,
-				content: `You are a browser element locator. Given a page state and a description, find the matching element.
-
-Current page state:
-${pageState}
-
-Interactive elements are marked with [index] prefix. You must respond with the index number of the element that best matches the description.`,
-			},
+			{ role: 'system' as const, content: LOCATE_PROMPT },
 			{
 				role: 'user' as const,
-				content: `Find the element: ${prompt}`,
+				content: `Current page state:\n${pageState}\n\nFind the element: ${prompt}`,
 			},
 		]
 
@@ -130,16 +135,10 @@ Interactive elements are marked with [index] prefix. You must respond with the i
 		const pageState = await this.getPageState()
 
 		const messages = [
-			{
-				role: 'system' as const,
-				content: `You are a test assertion evaluator. Given the current page state and an assertion description, determine if the assertion passes.
-
-Current page state:
-${pageState}`,
-			},
+			{ role: 'system' as const, content: ASSERT_PROMPT },
 			{
 				role: 'user' as const,
-				content: `Assertion: ${prompt}`,
+				content: `Current page state:\n${pageState}\n\nAssertion: ${prompt}`,
 			},
 		]
 
@@ -163,16 +162,10 @@ ${pageState}`,
 		const pageState = await this.getPageState()
 
 		const messages = [
-			{
-				role: 'system' as const,
-				content: `You are a data extraction assistant. Given the current page state and an extraction request, extract the requested data.
-
-Current page state:
-${pageState}`,
-			},
+			{ role: 'system' as const, content: QUERY_PROMPT },
 			{
 				role: 'user' as const,
-				content: prompt,
+				content: `Current page state:\n${pageState}\n\n${prompt}`,
 			},
 		]
 

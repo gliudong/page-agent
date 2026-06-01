@@ -32,6 +32,47 @@
 └────────────┘  └────────────┘  └────────────────┘
 ```
 
+### 详细数据流：从自然语言到 DOM 操作
+
+```
+User Task (自然语言)
+  │
+  ▼
+PageAgent.execute(task)                      // packages/page-agent
+  │
+  ▼
+PageAgentCore.execute()                      // packages/core
+  │
+  ├─ while(true) 循环 ──────────────────────────────────────┐
+  │                                                          │
+  │ ① Observe: pageController.getBrowserState()              │
+  │    ├─ dom.getFlatTree(config)          // DOM → FlatDomTree
+  │    ├─ dom.flatTreeToString()           // FlatDomTree → 文本
+  │    ├─ getPageInfo()                    // 视口/页面尺寸
+  │    └─ BrowserState { url, title, header, content, footer }
+  │                                                          │
+  │ ② Think: #assembleUserPrompt()                           │
+  │    └─ <instructions> + <agent_state> + <agent_history> + <browser_state>
+  │    └─ LLM.invoke(messages, macroTool)                    │
+  │       ├─ OpenAIClient.invoke()          // OpenAI 协议请求
+  │       │   ├─ zodToOpenAITool()          // Zod → OpenAI 函数格式
+  │       │   └─ modelPatch()               // 按模型修补参数
+  │       ├─ normalizeResponse()            // autoFixer 修复格式
+  │       └─ validateAction()               // Zod schema 验证
+  │                                                          │
+  │ ③ Act: tools.get(name).execute(params)                   │
+  │    └─ PageController.clickElement(index)                 │
+  │       ├─ getElementByIndex(selectorMap, index)            │
+  │       ├─ scrollIntoViewIfNeeded()                        │
+  │       └─ W3C 事件序列 → click                             │
+  │                                                          │
+  │ ④ emit: statuschange / historychange / activity          │
+  │                                                          │
+  │ ⑤ check: actionName === 'done' → 退出循环                 │
+  │    step++ → 回到 ①                                        │
+  └──────────────────────────────────────────────────────────┘
+```
+
 ## 四大核心技术
 
 ### 1. DOM 文本化：将浏览器页面变成 LLM 能读的文本
@@ -57,6 +98,20 @@ Live DOM
 - 交互 ARIA role (button, link, menuitem, checkbox)
 - 绑定了 click/mousedown 等事件的元素
 - 可滚动容器
+
+**DomConfig 可配置项** (`page-controller/src/dom/index.ts`):
+
+| 配置 | 说明 |
+|------|------|
+| `viewportExpansion` | `-1` = 全页面（默认），`0` = 仅视口，正数 = 扩展像素 |
+| `interactiveBlacklist` | 排除特定元素不被标记为可交互 |
+| `interactiveWhitelist` | 强制包含特定元素 |
+| `includeAttributes` | 在文本输出中自定义附加属性 |
+| `keepSemanticTags` | 保留语义标签（nav, menu, header, footer, aside, dialog），即使不可交互 |
+
+**新增元素标记**: 首次出现的元素前会加 `*[index]` 前缀（如 `*[42]<div>...`），帮助 LLM 感知页面变化。内部通过 `WeakMap` 缓存已见元素实现。
+
+**可滚动容器标记**: 可滚动元素会附加 `data-scrollable` 属性及四向滚动位置（left/top/right/bottom），供 LLM 精确判断滚动目标。
 
 **输出示例**:
 ```
@@ -88,7 +143,11 @@ LLM 通过 `[index]` 编号精确引用元素，如 "点击元素 [3]"。
     | input_text: { index: number, text: string }
     | scroll: { down: boolean, num_pages: number }
     | done: { text: string, success: boolean }
-    | ...
+    | wait: { seconds: number (1-10) }
+    | ask_user: { question: string }
+    | select_dropdown_option: { index: number, text: string }
+    | scroll_horizontally: { right: boolean, pixels: number, index?: number }
+    | execute_javascript: { script: string }
   }
 }
 ```
@@ -97,6 +156,13 @@ LLM 通过 `[index]` 编号精确引用元素，如 "点击元素 [3]"。
 - `action` 字段是所有工具参数的 union type，LLM 只能选择已注册的工具
 - `evaluation_previous_goal` + `memory` 构成反思机制，让 LLM 感知失败并调整策略
 - Zod schema 验证确保输出格式正确
+
+**工具注册机制**:
+
+通过 `customTools` 配置可以自定义工具集：
+- **添加/覆盖工具**: 提供 `tool()` 工厂创建的 `PageAgentTool`，Zod schema + `execute` 方法绑定到 agent 实例
+- **移除内置工具**: 将工具名对应值设为 `null`（如 `{ ask_user: null }` 禁用询问用户）
+- **实验性工具**: `execute_javascript` 需 `experimentalScriptExecutionTool: true` 才可用，默认移除
 
 **实际日志示例**:
 ```
@@ -127,6 +193,10 @@ LLM 通过 `[index]` 编号精确引用元素，如 "点击元素 [3]"。
 
 历史按步记录，每步包含完整的 reflection + action result，让 LLM 能回溯推理链。
 
+**语言支持**: 系统提示包含 `Default working language: **English**` 占位符，通过 `config.language` (`'en-US'` | `'zh-CN'`) 运行时替换为英文或中文，控制 LLM 输出语言。
+
+**浏览器状态标记**: 首次出现的元素在 `<browser_state>` 中以 `*[index]` 标记，帮助 LLM 聚焦页面变化。可滚动元素携带 `data-scrollable` 属性及滚动位置数据。
+
 ### 4. AutoFixer：兼容不同 LLM 的响应修复
 
 **问题**: 不同模型（GPT/Claude/Qwen/Gemini）返回的 tool_call 格式不一致。
@@ -138,7 +208,12 @@ LLM 通过 `[index]` 编号精确引用元素，如 "点击元素 [3]"。
 - 模型把 JSON 放在 content 里而非 tool_calls
 - 嵌套 JSON 字符串（双重转义）
 - 单字段工具参数简写 `{"click_element_by_index": 2}` → `{"click_element_by_index": {"index": 2}}`
-- 无有效 action 时降级为 `wait`
+
+**Zod 验证管道** (`validateAction()`):
+- 格式修复后，校验工具名是否存在（找不到则抛出 `INVALID_TOOL_ARGS` 错误，列出可用工具名）
+- 对单字段工具的原始值自动包装为 `{field: value}` 格式
+- 用 Zod schema 严格验证参数类型和范围
+- 无有效 action 时降级为 `{ wait: { seconds: 1 } }`
 
 ## 执行循环详解
 
@@ -175,6 +250,31 @@ Step N:
      step++ → 继续下一轮
 ```
 
+**步间延迟**: `stepDelay`（默认 0.4s）在每步之间插入等待，避免过快操作导致页面来不及响应。
+
+**累积等待追踪**: 内部状态 `totalWaitTime` 跟踪所有 `wait` 工具调用时长，累积 ≥ 3 秒时通过 Observation 机制向 LLM 发出警告。
+
+**生命周期钩子** (`AgentConfig`):
+
+| 钩子 | 触发时机 |
+|------|---------|
+| `onBeforeStep(agent, stepCount)` | 每步执行前 |
+| `onAfterStep(agent, history)` | 每步执行后 |
+| `onBeforeTask(agent)` | 任务开始前 |
+| `onAfterTask(agent, result)` | 任务结束后（成功/失败） |
+| `onDispose(agent, reason?)` |  agent 销毁时 |
+
+**事件系统** (`PageAgentCore` 继承 `EventTarget`):
+
+| 事件 | 类型 | 用途 |
+|------|------|------|
+| `statuschange` | Event | Agent 状态变化：`idle → running → completed/error` |
+| `historychange` | Event | 历史数组更新（持久化，纳入 LLM 上下文） |
+| `activity` | CustomEvent | 瞬时 UI 反馈：`thinking`、`executing`、`executed`、`retrying`、`error` |
+| `dispose` | Event |  agent 清理触发 |
+
+History Events（持久化）和 Activity Events（瞬时 UI 反馈，不纳入 LLM 上下文）是两个独立的信息流。
+
 ## DOM 操作实现
 
 ### 点击 (`actions.ts:64-126`)
@@ -194,6 +294,29 @@ scrollIntoView → pointerover → mouseover → pointerdown → mousedown
 2. **contenteditable (React)**: 合成 beforeinput + input 事件
 3. **降级**: execCommand (兼容旧框架)
 
+**React 受控组件绕过** (`utils/index.ts`): `getNativeValueSetter()` 获取原型链上原生的 `value` setter，绕过 React 对 value 的合成事件拦截，确保值正确写入。
+
+### 悬停 (`hoverElement`)
+
+```
+scrollIntoView → pointerover/pointerenter → mouseover/mouseenter
+→ 等待 100ms → pointerout/pointerleave → mouseout/mouseleave
+```
+
+### 按键 (`pressKey`)
+
+```
+focus({ preventScroll: true }) → keydown → keypress → keyup
+```
+
+### 滚动容器自动检测 (`actions.ts`)
+
+双模式滚动机制：
+- **指定 index**: 从元素向上遍历祖先链（最多 10 层），查找 `overflow-y/x: auto/scroll/overlay` 且有实际滚动空间的容器
+- **未指定 index**: 页面级滚动，降级时从 `document.activeElement` → 全局搜索 fallback → `scrollingElement`
+
+LLM 应通过浏览器状态中的 `data-scrollable` 属性指定目标容器。
+
 ### 元素索引查找 (`PageController.ts:23-42`)
 
 ```typescript
@@ -201,6 +324,14 @@ const element = selectorMap.get(index)     // 索引 → DOM 元素映射
 if (!element.ref) throw Error(...)         // 确保有真实 DOM 引用
 if (!isHTMLElement(element.ref)) throw ...  // 确保 HTMLElement
 ```
+
+### XPath 查询 (`queryByXpath`)
+
+```typescript
+document.evaluate(xpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null)
+```
+
+用于测试 DSL 中的确定性元素定位，作为 AI 定位的 fallback。
 
 ## 关键设计决策
 
@@ -228,3 +359,10 @@ if (!isHTMLElement(element.ref)) throw ...  // 确保 HTMLElement
 | `page-controller/src/PageController.ts` | 页面控制器，协调 DOM 操作 |
 | `page-controller/src/actions.ts` | 底层 DOM 操作（点击、输入、滚动） |
 | `page-controller/src/dom/dom_tree/index.js` | DOM 树提取与索引分配 |
+| `core/src/types.ts` | AgentConfig、AgentReflection、HistoricalEvent、生命周期钩子类型 |
+| `llms/src/utils.ts` | modelPatch() 模型参数修补、zodToOpenAITool 工具格式转换 |
+| `llms/src/errors.ts` | InvokeError 错误体系（可重试 vs 不可重试） |
+| `page-controller/src/dom/index.ts` | getFlatTree、flatTreeToString、新增元素检测、可滚动数据 |
+| `page-controller/src/dom/getPageInfo.ts` | 视口/页面尺寸计算，为滚动提示提供数据 |
+| `page-controller/src/mask/SimulatorMask.ts` | 可视化遮罩层 + 动画 AI 光标 |
+| `page-controller/src/utils/index.ts` | 类型守卫、iframe 辅助、React 原生 value setter 绕过 |
