@@ -620,6 +620,84 @@ export class PageAgentCore extends EventTarget {
 		return prompt
 	}
 
+	async #getPageStateText(): Promise<string> {
+		const state = await this.pageController.getBrowserState()
+		return `${state.header}\n\n${state.content}\n\n${state.footer}`
+	}
+
+	/**
+	 * AI-powered assertion evaluation.
+	 * Used by the assert tool to evaluate page conditions.
+	 */
+	async evaluateAssertion(prompt: string): Promise<{ passed: boolean; reason: string }> {
+		const pageState = await this.#getPageStateText()
+
+		const assertTool = {
+			AssertOutput: {
+				description: 'Evaluate the assertion against the page state.',
+				inputSchema: z.object({
+					passed: z.boolean().describe('Whether the assertion passed'),
+					reason: z.string().describe('Explanation of the judgment'),
+				}),
+				execute: async (input: any) => input,
+			},
+		}
+
+		const result = await this.#llm.invoke(
+			[
+				{
+					role: 'system' as const,
+					content: `You are a test assertion evaluator. Your task is to determine whether a given assertion passes based on the current page state.
+
+Current page state:
+${pageState}`,
+				},
+				{ role: 'user' as const, content: `Assertion: ${prompt}` },
+			],
+			assertTool,
+			this.#abortController.signal,
+			{ toolChoiceName: 'AssertOutput' }
+		)
+
+		return result.toolResult as { passed: boolean; reason: string }
+	}
+
+	/**
+	 * AI-powered data extraction.
+	 * Used by the query tool to extract structured data from the page.
+	 */
+	async extractData(prompt: string): Promise<Record<string, unknown>> {
+		const pageState = await this.#getPageStateText()
+
+		const queryTool = {
+			QueryOutput: {
+				description: 'Extract the requested data from the page state as a JSON object.',
+				inputSchema: z.object({
+					data: z.record(z.string(), z.unknown()).describe('Extracted data as JSON object'),
+				}),
+				execute: async (input: any) => input,
+			},
+		}
+
+		const result = await this.#llm.invoke(
+			[
+				{
+					role: 'system' as const,
+					content: `You are a data extraction assistant. Given the current page state and an extraction request, extract the requested data.
+
+Current page state:
+${pageState}`,
+				},
+				{ role: 'user' as const, content: prompt },
+			],
+			queryTool,
+			this.#abortController.signal,
+			{ toolChoiceName: 'QueryOutput' }
+		)
+
+		return (result.toolResult as { data: Record<string, unknown> }).data
+	}
+
 	#onDone(success = true) {
 		this.pageController.cleanUpHighlights()
 		this.pageController.hideMask() // No await - fire and forget

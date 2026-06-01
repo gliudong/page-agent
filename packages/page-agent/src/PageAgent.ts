@@ -1,12 +1,14 @@
 import {
 	type AgentConfig,
-	AiExecutor,
 	PageAgentCore,
 	type TestReport,
-	TestRunner,
+	assert,
+	historyToReport,
 	parseTestSpec,
+	query,
+	testSpecToPrompt,
+	wait_for_condition,
 } from '@page-agent/core'
-import { LLM } from '@page-agent/llms'
 import { PageController, type PageControllerConfig } from '@page-agent/page-controller'
 import {
 	ActionRecorder,
@@ -15,7 +17,7 @@ import {
 	type ReplayConfig,
 	type ReplayResult,
 } from '@page-agent/recorder'
-import { Panel, type PanelConfig } from '@page-agent/ui'
+import { type PanelConfig } from '@page-agent/ui'
 
 import { RecordingPanel } from './RecordingPanel'
 
@@ -140,21 +142,28 @@ tasks:
 		if (!parseResult.success || !parseResult.spec) {
 			throw new Error(`Invalid test DSL: ${parseResult.errors?.join(', ')}`)
 		}
+		const spec = parseResult.spec
 
-		const executor = new AiExecutor({
-			llm: new LLM(this.config as any),
-			pageController: this.pageController,
-			runTask: (task) => this.execute(task).then((r) => r.data),
-		})
+		// Register testing tools
+		this.tools.set('assert', assert)
+		this.tools.set('query', query)
+		this.tools.set('wait_for_condition', wait_for_condition)
 
-		const runner = new TestRunner(this.pageController, {
-			executeAiAction: (prompt) => executor.executeAiAction(prompt),
-			executeAiLocate: (prompt, xpath) => executor.executeAiLocate(prompt, xpath),
-			executeAiAssert: (prompt) => executor.executeAiAssert(prompt),
-			executeAiQuery: (prompt) => executor.executeAiQuery(prompt),
-		})
+		try {
+			// Convert DSL to agent prompt
+			const prompt = testSpecToPrompt(spec)
 
-		return runner.run(parseResult.spec)
+			// Execute using agent loop
+			const result = await this.execute(prompt)
+
+			// Convert history to test report
+			return historyToReport(result.history, spec)
+		} finally {
+			// Clean up testing tools
+			this.tools.delete('assert')
+			this.tools.delete('query')
+			this.tools.delete('wait_for_condition')
+		}
 	}
 
 	saveTestSpec(name: string, dsl: string): void {

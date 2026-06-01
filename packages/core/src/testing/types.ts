@@ -196,16 +196,3 @@ export interface StepReport {
 	/** Named step (aiQuery/aiAssert name) */
 	name?: string
 }
-
-// ======= AI Callbacks (injected into TestRunner) =======
-
-export interface AiCallbacks {
-	/** Execute an AI action (ai: step) */
-	executeAiAction: (prompt: string) => Promise<string>
-	/** Locate an element by AI or xpath, returns element index (aiTap/aiHover/aiInput/aiKeyboardPress/aiScroll steps) */
-	executeAiLocate: (prompt: string, xpath?: string) => Promise<number>
-	/** AI assertion (aiAssert: step) */
-	executeAiAssert: (prompt: string) => Promise<{ passed: boolean; reason: string }>
-	/** AI data extraction (aiQuery: step) */
-	executeAiQuery: (prompt: string) => Promise<Record<string, unknown>>
-}

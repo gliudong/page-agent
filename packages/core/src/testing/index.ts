@@ -1,8 +1,8 @@
 export { parseTestSpec, detectStepType, type ParseResult } from './parser'
-export { AiExecutor, type AiExecutorConfig } from './ai-executor'
-export { TestRunner, type TestRunnerCallbacks } from './runner'
+export { testSpecToPrompt } from './prompt'
+export { historyToReport } from './reporter'
+export { assert, query, wait_for_condition } from '../tools/testing'
 export type {
-	AiCallbacks,
 	AiAssertStep,
 	AiHoverStep,
 	AiInputStep,

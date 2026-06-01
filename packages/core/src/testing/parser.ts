@@ -88,6 +88,29 @@ export interface ParseResult {
 /**
  * Parse a YAML string into a typed TestSpec.
  * Validates structure using zod schemas.
+ *
+ * @returns ParseResult
+ *   - On success: { success: true, spec: TestSpec }
+ *   - On failure: { success: false, errors: string[] }
+ *
+ * Success output example:
+ * ```ts
+ * {
+ *   success: true,
+ *   spec: {
+ *     web: { url: "https://example.com" },
+ *     tasks: [
+ *       {
+ *         name: "Login",
+ *         flow: [
+ *           { aiTap: "Login button" },
+ *           { aiInput: "Username", value: "user" }
+ *         ]
+ *       }
+ *     ]
+ *   }
+ * }
+ * ```
  */
 export function parseTestSpec(yamlString: string): ParseResult {
 	let raw: unknown

@@ -184,6 +184,35 @@ tools.set(
 	})
 )
 
+tools.set(
+	'hover_element_by_index',
+	tool({
+		description: 'Hover over element by index',
+		inputSchema: z.object({
+			index: z.int().min(0),
+		}),
+		execute: async function (this: PageAgentCore, input) {
+			const result = await this.pageController.hoverElement(input.index)
+			return result.message
+		},
+	})
+)
+
+tools.set(
+	'press_key',
+	tool({
+		description: 'Press a keyboard key on an element by index',
+		inputSchema: z.object({
+			index: z.int().min(0),
+			key: z.string().describe('Key name: Enter, Tab, Escape, ArrowUp, ArrowDown, etc.'),
+		}),
+		execute: async function (this: PageAgentCore, input) {
+			const result = await this.pageController.pressKey(input.index, input.key)
+			return result.message
+		},
+	})
+)
+
 // @todo send_keys
 // @todo upload_file
 // @todo go_back
