@@ -248,8 +248,17 @@ export class RecordingPanel extends Panel {
 		this.#dslEditor.placeholder =
 			'web:\n  url: https://example.com\ntasks:\n  - name: My test\n    flow:\n      - ai: do something\n      - aiAssert: result should be X'
 		this.#dslEditor.style.cssText =
-			'width: 100%; min-height: 160px; background: rgba(0,0,0,0.3); color: #e0e0e0; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 8px; font-family: monospace; font-size: 11px; line-height: 1.4; resize: vertical; box-sizing: border-box;'
+			'width: 100%; min-height: 180px; background: rgba(15,15,15,0.85); color: #f5f5f5; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 12px; font-family: "SF Mono", "Monaco", "Menlo", "Consolas", monospace; font-size: 13px; line-height: 1.6; resize: vertical; box-sizing: border-box;'
 		container.appendChild(this.#dslEditor)
+
+		// Add placeholder styling for better readability
+		const placeholderStyle = document.createElement('style')
+		placeholderStyle.textContent = `
+			[data-page-agent-ignore="true"]::placeholder {
+				color: rgba(255, 255, 255, 0.4) !important;
+			}
+		`
+		document.head.appendChild(placeholderStyle)
 
 		// Buttons
 		const btnRow = document.createElement('div')

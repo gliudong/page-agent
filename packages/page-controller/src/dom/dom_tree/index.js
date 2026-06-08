@@ -1634,6 +1634,17 @@ export default (
 			) {
 				nodeData.attributes.checked = node.checked ? 'true' : 'false' // Store as string for consistency
 			}
+
+			/**
+			 * @edit For input/textarea elements, capture the current .value property
+			 * @note getAttribute('value') only gets the HTML attribute, not the runtime value
+			 */
+			if (node.tagName.toLowerCase() === 'input' || node.tagName.toLowerCase() === 'textarea') {
+				const currentValue = node.value
+				if (currentValue !== undefined && currentValue !== null) {
+					nodeData.attributes.value = currentValue
+				}
+			}
 		}
 
 		let nodeWasHighlighted = false
@@ -1666,6 +1677,17 @@ export default (
 						for (const name of attributeNames) {
 							const value = node.getAttribute(name)
 							nodeData.attributes[name] = value
+						}
+
+						// Capture input/textarea current value property
+						if (
+							node.tagName.toLowerCase() === 'input' ||
+							node.tagName.toLowerCase() === 'textarea'
+						) {
+							const currentValue = node.value
+							if (currentValue !== undefined && currentValue !== null) {
+								nodeData.attributes.value = currentValue
+							}
 						}
 					}
 				}

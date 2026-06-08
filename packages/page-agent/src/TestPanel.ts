@@ -75,18 +75,27 @@ export class TestPanel extends Panel {
 		this.#dslEditor.style.cssText = `
 			width: 100%;
 			min-height: 200px;
-			background: rgba(0,0,0,0.3);
-			color: #e0e0e0;
-			border: 1px solid rgba(255,255,255,0.1);
+			background: rgba(15,15,15,0.85);
+			color: #f5f5f5;
+			border: 1px solid rgba(255,255,255,0.15);
 			border-radius: 8px;
 			padding: 12px;
-			font-family: 'SF Mono', Monaco, monospace;
-			font-size: 12px;
-			line-height: 1.5;
+			font-family: "SF Mono", "Monaco", "Menlo", "Consolas", monospace;
+			font-size: 13px;
+			line-height: 1.6;
 			resize: vertical;
 			box-sizing: border-box;
 		`
 		testContainer.appendChild(this.#dslEditor)
+
+		// Add placeholder styling for better readability
+		const placeholderStyle = document.createElement('style')
+		placeholderStyle.textContent = `
+			[data-page-agent-ignore="true"]::placeholder {
+				color: rgba(255, 255, 255, 0.4) !important;
+			}
+		`
+		document.head.appendChild(placeholderStyle)
 
 		// Buttons row
 		const buttonRow = document.createElement('div')
