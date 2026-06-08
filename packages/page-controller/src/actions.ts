@@ -220,12 +220,31 @@ export async function inputTextElement(element: HTMLElement, text: string) {
 		// Trigger blur for validation
 		element.blur()
 	} else {
-		getNativeValueSetter(element as HTMLInputElement | HTMLTextAreaElement).call(element, text)
-	}
+		// Use user-simulation approach that works with React-controlled inputs
+		element.focus()
 
-	// Only dispatch shared input event for non-contenteditable (contenteditable has its own)
-	if (!isContentEditable) {
-		element.dispatchEvent(new Event('input', { bubbles: true }))
+		// Select all existing content
+		const doc = element.ownerDocument
+		// For input/textarea, use select() method
+		if (element.tagName.toLowerCase() === 'input' || element.tagName.toLowerCase() === 'textarea') {
+			;(element as HTMLInputElement | HTMLTextAreaElement).select()
+		} else {
+			// For other elements, use range selection
+			const selection = (doc.defaultView || window).getSelection()
+			const range = doc.createRange()
+			range.selectNodeContents(element)
+			selection?.removeAllRanges()
+			selection?.addRange(range)
+		}
+
+		// Delete existing content and insert new text
+		// eslint-disable-next-line @typescript-eslint/no-deprecated
+		doc.execCommand('delete', false)
+		// eslint-disable-next-line @typescript-eslint/no-deprecated
+		doc.execCommand('insertText', false, text)
+
+		// Dispatch change event to ensure React captures the change
+		element.dispatchEvent(new Event('change', { bubbles: true }))
 	}
 
 	await waitFor(0.1)

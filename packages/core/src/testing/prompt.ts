@@ -26,7 +26,9 @@ export function testSpecToPrompt(spec: TestSpec): string {
 		prompt += '\n'
 	}
 
-	prompt += `Follow each step in order. Use assert tool for assertion steps, query tool for data extraction, wait_for_condition tool for waiting.`
+	prompt += `Follow each step in order. Use assert tool for assertion steps, query tool for data extraction, wait_for_condition tool for waiting.
+
+IMPORTANT: If an assertion fails, immediately call the 'done' tool with success=false to end the test and report the failure. Do not attempt to continue or fix the failed assertion.`
 	return prompt
 }
 
