@@ -38,6 +38,11 @@ export function historyToReport(
 			duration: 0, // Will be calculated from real timestamps
 			result: event.action.output,
 			error: event.action.output.startsWith('❌') ? event.action.output : undefined,
+			// Capture reflection data
+			evaluation: event.reflection.evaluation_previous_goal,
+			memory: event.reflection.memory,
+			nextGoal: event.reflection.next_goal,
+			toolName: event.action.name,
 		}
 	})
 

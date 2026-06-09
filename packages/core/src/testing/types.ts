@@ -195,4 +195,14 @@ export interface StepReport {
 	error?: string
 	/** Named step (aiQuery/aiAssert name) */
 	name?: string
+
+	// ========== Reflection Support ==========
+	/** Step evaluation (similar to PageAgentCore's evaluation_previous_goal) */
+	evaluation?: string
+	/** Step memory/context (similar to PageAgentCore's memory) */
+	memory?: string
+	/** Next goal (similar to PageAgentCore's next_goal) */
+	nextGoal?: string
+	/** Tool name extracted from instruction (for display) */
+	toolName?: string
 }

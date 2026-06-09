@@ -1,7 +1,9 @@
-import type { TestReport, TestSpec } from '@page-agent/core'
+import type { TestReport } from '@page-agent/core'
 import { parseTestSpec } from '@page-agent/core'
 import type { PanelAgentAdapter, PanelConfig } from '@page-agent/ui'
 import { Panel } from '@page-agent/ui'
+
+import testStyles from './TestPanel.module.css'
 
 export interface TestPanelConfig extends PanelConfig {
 	onGenerateDSL?: (description: string) => Promise<string>
@@ -54,6 +56,7 @@ export class TestPanel extends Panel {
 		// Create test panel container
 		const testContainer = document.createElement('div')
 		testContainer.setAttribute('data-page-agent-ignore', 'true')
+		testContainer.classList.add('page-agent-test-panel-container')
 		testContainer.style.cssText = `
 			padding: 12px;
 			display: flex;
@@ -290,59 +293,117 @@ export class TestPanel extends Panel {
 
 		const { summary } = report
 		const passRate = summary.total > 0 ? Math.round((summary.passed / summary.total) * 100) : 0
-		const statusColor =
-			passRate === 100
-				? 'rgba(34, 197, 94, 0.8)'
-				: passRate > 50
-					? 'rgba(234, 179, 8, 0.8)'
-					: 'rgba(239, 68, 68, 0.8)'
 
-		let html = `
-			<div style="margin-bottom: 12px; padding: 12px; background: rgba(0,0,0,0.3); border-radius: 8px; border-left: 3px solid ${statusColor};">
-				<div style="font-size: 16px; font-weight: 600; color: ${statusColor};">${passRate}% Passed</div>
-				<div style="color: rgba(255,255,255,0.6); font-size: 11px; margin-top: 4px;">
-					${summary.passed} passed / ${summary.failed} failed / ${summary.skipped} skipped &middot; ${report.totalDuration}ms
-				</div>
+		// Determine status based on pass rate
+		let statusClass: 'passed' | 'warning' | 'failed' = 'failed'
+		let statusIcon = '❌'
+		if (passRate === 100) {
+			statusClass = 'passed'
+			statusIcon = '✅'
+		} else if (passRate >= 50) {
+			statusClass = 'warning'
+			statusIcon = '⚠️'
+		}
+
+		// Clear container
+		this.#resultContainer.innerHTML = ''
+
+		// 1. Summary Card
+		const summaryCard = document.createElement('div')
+		summaryCard.className = `${testStyles.summaryCard} ${testStyles[statusClass]}`
+		summaryCard.innerHTML = `
+			<div class="${testStyles.summaryContent}">
+				<span class="${testStyles.statusIcon}">${statusIcon}</span>
+				<span>${passRate}% Passed</span>
+			</div>
+			<div class="${testStyles.summaryMeta}">
+				${summary.passed} passed / ${summary.failed} failed / ${summary.skipped} skipped · ${report.totalDuration}ms total
 			</div>
 		`
+		this.#resultContainer.appendChild(summaryCard)
 
+		// 2. Task Cards with Steps
 		for (const task of report.tasks) {
-			const taskColor =
-				task.status === 'passed' ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'
-			html += `<div style="margin-bottom: 8px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">`
-			html += `<div style="padding: 8px 12px; background: ${taskColor}; font-weight: 500; cursor: pointer;" data-task-toggle>${task.status === 'passed' ? '✓' : '✗'} ${task.name} (${task.duration}ms)</div>`
-			html += `<div data-task-steps style="padding: 4px 12px;">`
+			const taskCard = document.createElement('div')
+			const taskStatusClass = task.status === 'passed' ? 'passed' : 'failed'
+
+			taskCard.className = `${testStyles.taskCard} ${testStyles[taskStatusClass]}`
+
+			// Task header
+			const taskHeader = document.createElement('div')
+			taskHeader.className = testStyles.taskContent
+			taskHeader.innerHTML = `
+				<span class="${testStyles.statusIcon}">🎯</span>
+				<span>${this.#escapeHtml(task.name)}</span>
+			`
+			taskCard.appendChild(taskHeader)
+
+			// Steps list
+			const stepsList = document.createElement('div')
+			stepsList.className = testStyles.stepsList
 
 			for (const step of task.steps) {
+				const stepItem = document.createElement('div')
+				const stepStatusClass =
+					step.status === 'passed' ? 'passed' : step.status === 'skipped' ? 'skipped' : 'failed'
+
+				// Add highlight for assertion steps
+				const isAssertion = step.instruction.toUpperCase().startsWith('ASSERT')
+				const highlightClass = isAssertion ? ` ${testStyles.highlight}` : ''
+
+				stepItem.className = `${testStyles.stepItem}${highlightClass} ${testStyles[stepStatusClass]}`
+
 				const stepIcon = step.status === 'passed' ? '✓' : step.status === 'skipped' ? '⊘' : '✗'
-				const stepColor =
-					step.status === 'passed'
-						? 'rgba(34, 197, 94, 0.7)'
-						: step.status === 'skipped'
-							? 'rgba(148, 163, 184, 0.5)'
-							: 'rgba(239, 68, 68, 0.7)'
-				html += `<div style="padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12px;">`
-				html += `<span style="color: ${stepColor};">${stepIcon}</span> `
-				html += `<span style="color: rgba(255,255,255,0.8);">${this.#escapeHtml(step.instruction)}</span>`
-				html += `<span style="color: rgba(255,255,255,0.4); font-size: 11px;"> &middot; ${step.duration}ms</span>`
+
+				// Step header (instruction + meta)
+				const stepHeader = document.createElement('div')
+				stepHeader.className = testStyles.stepHeader
+				stepHeader.innerHTML = `
+					<div class="${testStyles.stepContent}">
+						<span class="${testStyles.statusIcon}">${stepIcon}</span>
+						<span class="${testStyles.stepInstruction}">${this.#escapeHtml(step.instruction)}</span>
+					</div>
+					<div class="${testStyles.stepMeta}">Step ${task.steps.indexOf(step) + 1} · ${step.duration}ms</div>
+				`
+				stepItem.appendChild(stepHeader)
+
+				// Step detail (error only)
 				if (step.error) {
-					html += `<div style="color: rgba(239, 68, 68, 0.8); font-size: 11px; margin-left: 16px;">${this.#escapeHtml(step.error)}</div>`
+					const stepDetail = document.createElement('div')
+					stepDetail.className = testStyles.stepDetail
+					stepDetail.innerHTML = `
+						<div class="${testStyles.errorDetail}">❌ ${this.#escapeHtml(step.error)}</div>
+					`
+					stepItem.appendChild(stepDetail)
+				} else if (step.instruction.includes('ASSERT') || isAssertion) {
+					// For assertions, show success message
+					const stepDetail = document.createElement('div')
+					stepDetail.className = testStyles.stepDetail
+					stepDetail.innerHTML = `
+						<div class="${testStyles.toolResult}" style="color: rgba(34, 197, 94, 0.8);">✅ Assertion passed</div>
+					`
+					stepItem.appendChild(stepDetail)
 				}
-				html += `</div>`
+
+				stepsList.appendChild(stepItem)
 			}
 
-			html += `</div></div>`
+			taskCard.appendChild(stepsList)
+			this.#resultContainer.appendChild(taskCard)
 		}
 
-		// Named data
+		// 3. Extracted Data (if any)
 		if (Object.keys(report.data).length > 0) {
-			html += `<div style="margin-top: 8px; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: 6px; font-size: 11px;">`
-			html += `<div style="color: rgba(255,255,255,0.5); margin-bottom: 4px;">Extracted Data</div>`
-			html += `<pre style="color: rgba(255,255,255,0.8); margin: 0; white-space: pre-wrap;">${this.#escapeHtml(JSON.stringify(report.data, null, 2))}</pre>`
-			html += `</div>`
+			const dataCard = document.createElement('div')
+			dataCard.className = testStyles.taskCard
+			dataCard.innerHTML = `
+				<div class="${testStyles.taskContent}" style="font-size: 11px; color: rgba(255,255,255,0.5);">
+					📊 Extracted Data
+				</div>
+				<pre style="color: rgba(255,255,255,0.7); margin: 6px 0 0 0; white-space: pre-wrap; font-size: 10px; padding: 8px; background: rgba(0,0,0,0.3); border-radius: 4px;">${this.#escapeHtml(JSON.stringify(report.data, null, 2))}</pre>
+			`
+			this.#resultContainer.appendChild(dataCard)
 		}
-
-		this.#resultContainer.innerHTML = html
 	}
 
 	#showMessage(message: string): void {
