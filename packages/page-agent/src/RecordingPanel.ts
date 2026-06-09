@@ -47,6 +47,9 @@ export class RecordingPanel extends Panel {
 	#dslEditor?: HTMLTextAreaElement
 	#isTestMode = false
 
+	// Settings button
+	#settingsButton?: HTMLElement
+
 	constructor(agent: PanelAgentAdapter, config: RecordingPanelConfig) {
 		// Call parent constructor (without recorder)
 		super(agent, {
@@ -56,6 +59,7 @@ export class RecordingPanel extends Panel {
 
 		// Save agent reference for test progress monitoring
 		this.#recorder = config.recorder
+		this.#config = config
 		this.#i18n = new I18n(config.language ?? 'zh-CN')
 
 		// Initialize task history
@@ -68,6 +72,7 @@ export class RecordingPanel extends Panel {
 		// Setup recording UI
 		this.#setupRecordingUI()
 		this.#setupTestModeUI()
+		this.#setupSettingsUI()
 	}
 
 	// ========== Recording functionality ==========
@@ -685,6 +690,156 @@ export class RecordingPanel extends Panel {
 		link.click()
 		document.body.removeChild(link)
 		URL.revokeObjectURL(url)
+	}
+
+	// ========== Settings functionality ==========
+
+	/**
+	 * Setup settings button in header controls
+	 */
+	#setupSettingsUI(): void {
+		const header = this.wrapper.children[2] as HTMLElement
+		if (!header) return
+		const controls = header.children[1] as HTMLElement
+		if (!controls) return
+
+		const buttons = controls.querySelectorAll('button')
+		if (buttons.length < 1) return
+		const existingButton = buttons[0]!
+		const baseClass =
+			Array.from(existingButton.classList).find(
+				(c) => c.includes('controlButton') || c.includes('expandButton')
+			) || existingButton.className
+
+		this.#settingsButton = document.createElement('button')
+		this.#settingsButton.className = baseClass
+		this.#settingsButton.innerHTML = '⚙'
+		this.#settingsButton.title = 'Settings'
+		this.#settingsButton.setAttribute('data-page-agent-ignore', 'true')
+		this.#settingsButton.setAttribute('data-browser-use-ignore', 'true')
+		this.#settingsButton.style.fontSize = '16px'
+		this.#settingsButton.addEventListener('click', (e) => {
+			e.stopPropagation()
+			this.#showSettingsDialog()
+		})
+
+		controls.insertBefore(this.#settingsButton, controls.firstChild)
+	}
+
+	/**
+	 * Show settings dialog
+	 */
+	#showSettingsDialog(): void {
+		this.#currentOverlay?.remove()
+
+		const overlay = document.createElement('div')
+		overlay.className = styles.settingsOverlay || styles.exportOverlay
+
+		const dialog = document.createElement('div')
+		dialog.className = styles.settingsDialog || styles.exportDialog
+
+		const header = document.createElement('div')
+		header.className = styles.settingsDialogHeader || styles.exportDialogHeader
+		header.innerHTML = `
+				<h3>Settings</h3>
+				<button class="${styles.closeButton}">×</button>
+			`
+		dialog.appendChild(header)
+
+		const content = document.createElement('div')
+		content.className = styles.settingsDialogContent || styles.exportDialogContent
+
+		const currentConfig = this.#loadConfigFromStorage()
+
+		content.innerHTML = `
+				<div class="${styles.settingsField}">
+					<label class="${styles.settingsLabel}">Model</label>
+					<input type="text" class="${styles.settingsInput}" id="settings-model"
+						value="${this.#escapeHtml(currentConfig?.model || '')}"
+						placeholder="deepseek-v4-flash" />
+				</div>
+				<div class="${styles.settingsField}">
+					<label class="${styles.settingsLabel}">API Base URL</label>
+					<input type="text" class="${styles.settingsInput}" id="settings-baseurl"
+						value="${this.#escapeHtml(currentConfig?.baseURL || '')}"
+						placeholder="https://api.deepseek.com" />
+				</div>
+				<div class="${styles.settingsField}">
+					<label class="${styles.settingsLabel}">API Key (optional)</label>
+					<input type="password" class="${styles.settingsInput}" id="settings-apikey"
+						value="${this.#escapeHtml(currentConfig?.apiKey || '')}"
+						placeholder="••••••••" />
+				</div>
+			`
+
+		const buttonRow = document.createElement('div')
+		buttonRow.style.cssText = 'display: flex; gap: 8px; justify-content: flex-end; padding: 20px;'
+		buttonRow.innerHTML = `
+				<button id="settings-cancel" class="${styles.btnSecondary}">Cancel</button>
+				<button id="settings-save" class="${styles.btnPrimary}">Save</button>
+			`
+		dialog.appendChild(content)
+		dialog.appendChild(buttonRow)
+
+		overlay.appendChild(dialog)
+		document.body.appendChild(overlay)
+		this.#currentOverlay = overlay
+
+		const closeBtn = header.querySelector(`.${styles.closeButton}`)!
+		const closeDialog = () => {
+			overlay.remove()
+		}
+		closeBtn.addEventListener('click', closeDialog)
+
+		const cancelBtn = buttonRow.querySelector('#settings-cancel')!
+		cancelBtn.addEventListener('click', closeDialog)
+
+		const saveBtn = buttonRow.querySelector('#settings-save')!
+		saveBtn.addEventListener('click', () => {
+			const model = (document.getElementById('settings-model') as HTMLInputElement).value.trim()
+			const baseURL = (document.getElementById('settings-baseurl') as HTMLInputElement).value.trim()
+			const apiKey = (document.getElementById('settings-apikey') as HTMLInputElement).value.trim()
+
+			if (!model || !baseURL) {
+				alert('Please fill in Model and Base URL')
+				return
+			}
+
+			this.#saveConfigToStorage({ model, baseURL, apiKey })
+			closeDialog()
+			console.log('Settings saved:', { model, baseURL, apiKey: '••••' })
+		})
+
+		overlay.addEventListener('click', (e) => {
+			if (e.target === overlay) {
+				closeDialog()
+			}
+		})
+	}
+
+	/**
+	 * Load config from localStorage
+	 */
+	#loadConfigFromStorage(): { model: string; baseURL: string; apiKey: string } | null {
+		try {
+			const saved = localStorage.getItem('page-agent-demo-llm-config')
+			return saved ? JSON.parse(saved) : null
+		} catch {
+			return null
+		}
+	}
+
+	/**
+	 * Save config to localStorage
+	 */
+	#saveConfigToStorage(config: { model: string; baseURL: string; apiKey: string }): void {
+		localStorage.setItem('page-agent-demo-llm-config', JSON.stringify(config))
+	}
+
+	#escapeHtml(str: string): string {
+		const d = document.createElement('div')
+		d.textContent = str
+		return d.innerHTML
 	}
 
 	/**

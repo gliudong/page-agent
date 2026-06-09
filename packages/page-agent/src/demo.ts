@@ -21,6 +21,18 @@ const DEMO_MODEL = 'qwen3.5-plus'
 const DEMO_BASE_URL = 'https://page-ag-testing-ohftxirgbn.cn-shanghai.fcapp.run'
 const DEMO_API_KEY = 'NA'
 
+/**
+ * Load config from localStorage
+ */
+function loadConfigFromStorage(): { model: string; baseURL: string; apiKey: string } | null {
+	try {
+		const saved = localStorage.getItem('page-agent-demo-llm-config')
+		return saved ? JSON.parse(saved) : null
+	} catch {
+		return null
+	}
+}
+
 // in case document.x is not ready yet
 if (autoInit) {
 	setTimeout(() => {
@@ -29,18 +41,26 @@ if (autoInit) {
 
 		if (currentScriptURL) {
 			const url = currentScriptURL
-			const model = url.searchParams.get('model') || DEMO_MODEL
-			const baseURL = url.searchParams.get('baseURL') || DEMO_BASE_URL
-			const apiKey = url.searchParams.get('apiKey') || DEMO_API_KEY
+			const savedConfig = loadConfigFromStorage()
+			const model = url.searchParams.get('model') || savedConfig?.model || DEMO_MODEL
+			const baseURL = url.searchParams.get('baseURL') || savedConfig?.baseURL || DEMO_BASE_URL
+			const apiKey = url.searchParams.get('apiKey') || savedConfig?.apiKey || DEMO_API_KEY
 			const language = (url.searchParams.get('lang') as 'zh-CN' | 'en-US') || 'zh-CN'
 			showPanel = ((url.searchParams.get('showPanel') as 'true' | 'false') || 'true') === 'true'
 			config = { model, baseURL, apiKey, language }
 		} else {
+			const savedConfig = loadConfigFromStorage()
 			console.log('🚀 page-agent.js no current script detected, using default demo config')
 			config = {
-				model: import.meta.env.LLM_MODEL_NAME ? import.meta.env.LLM_MODEL_NAME : DEMO_MODEL,
-				baseURL: import.meta.env.LLM_BASE_URL ? import.meta.env.LLM_BASE_URL : DEMO_BASE_URL,
-				apiKey: import.meta.env.LLM_API_KEY ? import.meta.env.LLM_API_KEY : DEMO_API_KEY,
+				model: import.meta.env.LLM_MODEL_NAME
+					? import.meta.env.LLM_MODEL_NAME
+					: savedConfig?.model || DEMO_MODEL,
+				baseURL: import.meta.env.LLM_BASE_URL
+					? import.meta.env.LLM_BASE_URL
+					: savedConfig?.baseURL || DEMO_BASE_URL,
+				apiKey: import.meta.env.LLM_API_KEY
+					? import.meta.env.LLM_API_KEY
+					: savedConfig?.apiKey || DEMO_API_KEY,
 			}
 		}
 

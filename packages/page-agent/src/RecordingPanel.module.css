@@ -695,3 +695,86 @@
 .taskCardDialog {
 	padding: 20px;
 }
+
+/* ========== Settings ========== */
+
+.settingsOverlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.5);
+	backdrop-filter: blur(4px);
+	z-index: 2147483647;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	animation: overlayFadeIn 0.2s ease;
+}
+
+.settingsDialog {
+	background: rgba(30, 30, 30, 0.95);
+	backdrop-filter: blur(20px);
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 16px;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+	max-width: 480px;
+	width: 90%;
+	animation: dialogSlideIn 0.3s ease;
+}
+
+.settingsDialogHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 20px 24px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.settingsDialogHeader h3 {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 600;
+	color: white;
+}
+
+.settingsDialogContent {
+	padding: 24px;
+}
+
+.settingsField {
+	margin-bottom: 20px;
+}
+
+.settingsLabel {
+	display: block;
+	margin-bottom: 8px;
+	font-size: 13px;
+	font-weight: 500;
+	color: rgba(255, 255, 255, 0.9);
+}
+
+.settingsInput {
+	width: 100%;
+	padding: 10px 12px;
+	background: rgba(255, 255, 255, 0.05);
+	border: 1px solid rgba(255, 255, 255, 0.15);
+	border-radius: 8px;
+	color: white;
+	font-size: 14px;
+	font-family: inherit;
+	box-sizing: border-box;
+	transition: all 0.2s;
+}
+
+.settingsInput::placeholder {
+	color: rgba(255, 255, 255, 0.4);
+}
+
+.settingsInput:focus {
+	outline: none;
+	background: rgba(255, 255, 255, 0.08);
+	border-color: rgba(59, 130, 246, 0.5);
+}
+
+.settingsInput[type='password'] {
+	-webkit-text-security: disc;
+}
