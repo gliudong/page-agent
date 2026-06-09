@@ -1,0 +1,18 @@
+web:
+  url: http://hosting.stack-henan.local:3002/compute/snapshotPolicy/list
+tasks:
+  - name: 正常流程：设置网卡限速为固定值
+    flow:
+      - aiWaitFor: 弹性网卡列表页面已完全加载
+        timeout: 10000
+      - aiTap: 选择列表中第一个网卡 "操作"→"修改限速"按钮
+      - aiTap: 对话框中"修改限速"选项
+      - aiWaitFor: 修改限速对话框已弹出
+        timeout: 5000
+      - aiInput: 限速值输入框
+        value: "200"
+      - aiTap: 对话框"确定"按钮
+      - aiWaitFor: 列表已完成刷新
+        timeout: 10000
+      - aiTap: 选择列表中第一个网卡再次 "操作"→"修改限速"按钮
+      - aiAssert: 修改网卡限速弹窗输入框值显示为"200"
