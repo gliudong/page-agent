@@ -1,4 +1,5 @@
 import { type TestReport, parseTestSpec } from '@page-agent/core'
+import type { AgentStepEvent } from '@page-agent/core'
 import type {
 	ActionRecorder,
 	ExportFormat,
@@ -44,10 +45,7 @@ export class RecordingPanel extends Panel {
 	#testModeButton?: HTMLElement
 	#testContainer?: HTMLElement
 	#dslEditor?: HTMLTextAreaElement
-	#testResultContainer?: HTMLElement
 	#isTestMode = false
-
-	#currentTestReport?: TestReport
 
 	constructor(agent: PanelAgentAdapter, config: RecordingPanelConfig) {
 		// Call parent constructor (without recorder)
@@ -56,7 +54,7 @@ export class RecordingPanel extends Panel {
 			promptForNextTask: config.promptForNextTask,
 		})
 
-		this.#config = config
+		// Save agent reference for test progress monitoring
 		this.#recorder = config.recorder
 		this.#i18n = new I18n(config.language ?? 'zh-CN')
 
@@ -226,9 +224,9 @@ export class RecordingPanel extends Panel {
 		const historyWrapper = this.wrapper.children[1] as HTMLElement
 		const inputSection = this.wrapper.children[3] as HTMLElement
 
-		// Hide history and input in test mode
-		if (historyWrapper) historyWrapper.style.display = 'none'
+		// Only hide input section in test mode, keep history visible
 		if (inputSection) inputSection.style.display = 'none'
+		// Note: historyWrapper is kept visible to show execution history during testing
 
 		const container = document.createElement('div')
 		container.setAttribute('data-page-agent-ignore', 'true')
@@ -267,12 +265,6 @@ export class RecordingPanel extends Panel {
 		btnRow.appendChild(this.#createTestBtn('Save', () => this.#handleTestSave()))
 		btnRow.appendChild(this.#createTestBtn('Export', () => this.#handleTestExport()))
 		container.appendChild(btnRow)
-
-		// Result area
-		this.#testResultContainer = document.createElement('div')
-		this.#testResultContainer.setAttribute('data-page-agent-ignore', 'true')
-		this.#testResultContainer.style.cssText = 'min-height: 0;'
-		container.appendChild(this.#testResultContainer)
 
 		this.#testContainer = container
 		this.wrapper.insertBefore(container, inputSection)
@@ -319,19 +311,14 @@ export class RecordingPanel extends Panel {
 
 		const parsed = parseTestSpec(dsl)
 		if (!parsed.success) {
-			this.#showTestMessage(`Parse error:\n${parsed.errors?.join('\n')}`, true)
+			console.error('Parse error:', parsed.errors)
 			return
 		}
 
-		this.#testResultContainer!.innerHTML =
-			'<div style="color: rgba(59,130,246,0.8); font-size: 11px;">Running...</div>'
-
 		try {
-			const report = await this.#config.onRunTest(dsl)
-			this.#currentTestReport = report
-			this.#renderTestReport(report)
+			await this.#config.onRunTest(dsl)
 		} catch (error) {
-			this.#showTestMessage(`Failed: ${(error as Error).message}`, true)
+			console.error('Test failed:', error)
 		}
 	}
 
@@ -345,71 +332,11 @@ export class RecordingPanel extends Panel {
 		const saved = JSON.parse(localStorage.getItem('page-agent-test-specs') || '[]')
 		saved.push({ name, dsl })
 		localStorage.setItem('page-agent-test-specs', JSON.stringify(saved))
-		this.#showTestMessage(`Saved: ${name}`)
+		console.log('Saved:', name)
 	}
 
 	#handleTestExport(): void {
-		if (!this.#currentTestReport) {
-			this.#showTestMessage('No report. Run a test first.')
-			return
-		}
-		const blob = new Blob([JSON.stringify(this.#currentTestReport, null, 2)], {
-			type: 'application/json',
-		})
-		const url = URL.createObjectURL(blob)
-		const a = document.createElement('a')
-		a.href = url
-		a.download = `test-report-${Date.now()}.json`
-		a.click()
-		URL.revokeObjectURL(url)
-	}
-
-	#renderTestReport(report: TestReport): void {
-		if (!this.#testResultContainer) return
-		const { summary } = report
-		const rate = summary.total > 0 ? Math.round((summary.passed / summary.total) * 100) : 0
-		const color =
-			rate === 100
-				? 'rgba(34,197,94,0.8)'
-				: rate > 50
-					? 'rgba(234,179,8,0.8)'
-					: 'rgba(239,68,68,0.8)'
-		let html = `<div style="padding:8px;background:rgba(0,0,0,0.3);border-radius:6px;border-left:3px solid ${color};margin-bottom:6px;">`
-		html += `<div style="font-size:14px;font-weight:600;color:${color};">${rate}% Passed</div>`
-		html += `<div style="color:rgba(255,255,255,0.5);font-size:10px;">${summary.passed}/${summary.total} · ${report.totalDuration}ms</div></div>`
-		for (const task of report.tasks) {
-			const tc = task.status === 'passed' ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'
-			html += `<div style="border:1px solid rgba(255,255,255,0.08);border-radius:6px;margin-bottom:4px;overflow:hidden;">`
-			html += `<div style="padding:6px 8px;background:${tc};font-size:11px;font-weight:500;">${task.status === 'passed' ? '✓' : '✗'} ${task.name} (${task.duration}ms)</div>`
-			for (const step of task.steps) {
-				const si = step.status === 'passed' ? '✓' : step.status === 'skipped' ? '⊘' : '✗'
-				const sc =
-					step.status === 'passed'
-						? 'rgba(34,197,94,0.7)'
-						: step.status === 'skipped'
-							? 'rgba(148,163,184,0.4)'
-							: 'rgba(239,68,68,0.7)'
-				html += `<div style="padding:3px 8px;font-size:10px;border-top:1px solid rgba(255,255,255,0.04);"><span style="color:${sc};">${si}</span> <span style="color:rgba(255,255,255,0.7);">${this.#escapeHtml(step.instruction)}</span> <span style="color:rgba(255,255,255,0.3);">${step.duration}ms</span>`
-				if (step.error)
-					html += `<div style="color:rgba(239,68,68,0.7);margin-left:12px;">${this.#escapeHtml(step.error)}</div>`
-				html += `</div>`
-			}
-			html += `</div>`
-		}
-		this.#testResultContainer.innerHTML = html
-	}
-
-	#showTestMessage(msg: string, isError = false): void {
-		if (!this.#testResultContainer) return
-		const color = isError ? 'rgba(239,68,68,0.9)' : 'rgba(255,255,255,0.5)'
-		const border = isError ? 'border-left:3px solid rgba(239,68,68,0.7);' : ''
-		this.#testResultContainer.innerHTML = `<div style="padding:6px 8px;color:${color};font-size:11px;background:rgba(0,0,0,0.2);border-radius:4px;${border}white-space:pre-wrap;word-break:break-all;margin-top:2px;">${this.#escapeHtml(msg)}</div>`
-	}
-
-	#escapeHtml(str: string): string {
-		const d = document.createElement('div')
-		d.textContent = str
-		return d.innerHTML
+		console.log('Export functionality disabled: test result display removed')
 	}
 
 	#updateRecordingUI(isRecording: boolean): void {
