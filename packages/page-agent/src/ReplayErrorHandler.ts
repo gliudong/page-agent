@@ -43,22 +43,19 @@ export class ReplayErrorHandler {
 				overlay.remove()
 			}
 
-			retryBtn.onclick = () => {
+			;(retryBtn as HTMLElement).onclick = () => {
 				cleanup()
 				resolve('retry')
 			}
-
-			skipBtn.onclick = () => {
+			;(skipBtn as HTMLElement).onclick = () => {
 				cleanup()
 				resolve('skip')
 			}
-
-			editBtn.onclick = () => {
+			;(editBtn as HTMLElement).onclick = () => {
 				cleanup()
 				resolve('edit')
 			}
-
-			closeBtn.onclick = () => {
+			;(closeBtn as HTMLElement).onclick = () => {
 				cleanup()
 				resolve('stop')
 			}

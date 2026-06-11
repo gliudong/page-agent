@@ -5,7 +5,6 @@ import type {
 } from '@page-agent/recorder'
 import { ReplayEngine } from '@page-agent/recorder'
 import { ReplayVisualizer } from '@page-agent/recorder'
-import { type ReplayProgressTracker, createProgressBar } from '@page-agent/recorder'
 
 import { type ReplayAction, createReplayControls } from './ReplayControls.js'
 
@@ -21,11 +20,9 @@ export class ReplayPanel {
 	#task: TaskCardData
 	#replayEngine: ReplayEngine
 	#visualizer: ReplayVisualizer
-	#controls: ReturnType<typeof createReplayControls>
-	#progressTracker: ReplayProgressTracker
-	#progressBar: ReturnType<typeof createProgressBar>
+	#controls!: ReturnType<typeof createReplayControls>
 	#container: HTMLElement
-	#eventList: HTMLElement
+	#eventList!: HTMLElement
 
 	constructor(task: TaskCardData) {
 		this.#task = task
@@ -37,17 +34,8 @@ export class ReplayPanel {
 		// Initialize visualizer
 		this.#visualizer = new ReplayVisualizer()
 
-		// Initialize progress tracker
-		this.#progressTracker = new (window as any).ReplayProgressTracker()
-		this.#progressBar = createProgressBar()
-
-		// Setup replay engine with callbacks
-		this.#replayEngine = new ReplayEngine({
-			onEventStart: (event, index) => this.#onEventStart(event, index),
-			onEventComplete: (result) => this.#onEventComplete(result),
-			onEventFailed: (error, event, attempts) => this.#onEventFailed(error, event, attempts),
-			onProgress: (progress) => this.#onProgress(progress),
-		})
+		// Setup replay engine
+		this.#replayEngine = new ReplayEngine()
 
 		// Build UI
 		this.#buildUI()
@@ -59,9 +47,6 @@ export class ReplayPanel {
 	async startReplay(): Promise<void> {
 		// Update UI
 		this.#container.querySelector(`.${styles.replayStatus}`)!.textContent = '正在重放...'
-
-		// Start progress tracking
-		this.#progressTracker.start(this.#task.events.length)
 
 		try {
 			// Execute replay
@@ -85,9 +70,6 @@ export class ReplayPanel {
 		// Header
 		const header = this.#createHeader()
 		this.#container.appendChild(header)
-
-		// Progress bar
-		this.#container.appendChild(this.#progressBar.getElement())
 
 		// Event list
 		this.#eventList = this.#createEventList()
@@ -168,10 +150,8 @@ export class ReplayPanel {
 	#handleControl(action: ReplayAction, value?: any): void {
 		switch (action) {
 			case 'play':
-				this.#isPaused = false
 				this.#replayEngine.resume()
 				break
-			case 'pause':
 				this.#isPaused = true
 				this.#replayEngine.pause()
 				break
@@ -183,74 +163,6 @@ export class ReplayPanel {
 				console.log('[ReplayPanel] Speed set to:', value)
 				break
 		}
-	}
-
-	/**
-	 * Event start callback
-	 */
-	#onEventStart(event: RecordedEvent, index: number): void {
-		// Update event item status
-		const item = this.#eventList.children[index] as HTMLElement
-		if (item) {
-			item.className = `${styles.eventItem} ${styles.statusRunning}`
-			item.querySelector(`.${styles.eventStatusIcon}`)!.textContent = '→'
-		}
-
-		// Highlight element
-		if (event.elementInfo) {
-			this.#visualizer.highlightElement(event.elementInfo, event.type)
-		}
-	}
-
-	/**
-	 * Event complete callback
-	 */
-	#onEventComplete(result: EventExecutionResult): void {
-		const index = this.#task.events.indexOf(result.event)
-		const item = this.#eventList.children[index] as HTMLElement
-
-		if (item) {
-			if (result.success) {
-				item.className = `${styles.eventItem} ${styles.statusSuccess}`
-				item.querySelector(`.${styles.eventStatusIcon}`)!.textContent = '✓'
-			} else {
-				item.className = `${styles.eventItem} ${styles.statusFailed}`
-				item.querySelector(`.${styles.eventStatusIcon}`)!.textContent = '✗'
-			}
-
-			// Add duration
-			if (result.duration) {
-				const duration = document.createElement('span')
-				duration.className = styles.eventDuration
-				duration.textContent = `(${result.duration}ms)`
-				item.appendChild(duration)
-			}
-		}
-
-		// Remove highlight
-		this.#visualizer.removeHighlight()
-
-		// Update progress
-		this.#progressTracker.increment()
-	}
-
-	/**
-	 * Event failed callback
-	 */
-	#onEventFailed(error: Error, event: RecordedEvent, attempts: number): void {
-		console.error(`[ReplayPanel] Event failed after ${attempts} attempts:`, error)
-
-		// Show error on element
-		if (event.elementInfo) {
-			this.#visualizer.showError(event.elementInfo, error.message)
-		}
-	}
-
-	/**
-	 * Progress callback
-	 */
-	#onProgress(progress: any): void {
-		this.#progressBar.update(progress)
 	}
 
 	/**
@@ -312,7 +224,6 @@ export class ReplayPanel {
 	dispose(): void {
 		this.#visualizer.dispose()
 		this.#controls.dispose()
-		this.#progressTracker.reset()
 	}
 }
 

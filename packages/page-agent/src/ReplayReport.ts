@@ -206,7 +206,7 @@ export class ReplayReport {
 
 		const replayBtn = actions.querySelector('[data-action="replay"], [data-action="retry"]')
 		if (replayBtn) {
-			replayBtn.onclick = () => {
+			;(replayBtn as HTMLElement).onclick = () => {
 				// TODO: Implement replay functionality
 				console.log('[ReplayReport] Replay requested')
 				alert('重放功能即将推出')
@@ -215,7 +215,7 @@ export class ReplayReport {
 
 		const saveBtn = actions.querySelector('[data-action="save"]')
 		if (saveBtn) {
-			saveBtn.onclick = () => {
+			;(saveBtn as HTMLElement).onclick = () => {
 				// TODO: Implement save functionality
 				console.log('[ReplayReport] Save requested')
 				alert('保存功能即将推出')
@@ -224,7 +224,7 @@ export class ReplayReport {
 
 		const skipBtn = actions.querySelector('[data-action="skip"]')
 		if (skipBtn) {
-			skipBtn.onclick = () => {
+			;(skipBtn as HTMLElement).onclick = () => {
 				// TODO: Implement skip functionality
 				console.log('[ReplayReport] Skip requested')
 				alert('跳过功能即将推出')

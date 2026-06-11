@@ -178,7 +178,7 @@ export class ReplayControls {
 	 */
 	setSpeed(speed: number): void {
 		this.#currentSpeed = speed
-		this.#speedSelect.value = String(speed)
+		;(this.#speedSelect as HTMLSelectElement).value = String(speed)
 		this.#callbacks('speed', speed)
 	}
 
@@ -254,13 +254,13 @@ export class ReplayControls {
 		})
 
 		const speedLabel = container.querySelector('.replay-speed-label')!
-		speedLabel.style.cssText = `
+		;(speedLabel as HTMLElement).style.cssText = `
 			font-size: 12px;
 			color: rgba(255, 255, 255, 0.7);
 		`
 
 		const speedSelect = container.querySelector('.replay-speed-select')!
-		speedSelect.style.cssText = `
+		;(speedSelect as HTMLElement).style.cssText = `
 			padding: 6px 8px;
 			background: rgba(255, 255, 255, 0.1);
 			border: 1px solid rgba(255, 255, 255, 0.2);
