@@ -54,10 +54,10 @@
         "postpublish": "node ../../scripts/post-publish.js"
     },
     "dependencies": {
-        "@page-agent/recorder": "1.5.11",
         "@page-agent/core": "1.8.2",
         "@page-agent/llms": "1.8.2",
         "@page-agent/page-controller": "1.8.2",
+        "@page-agent/recorder": "1.5.11",
         "@page-agent/ui": "1.8.2",
         "chalk": "^5.6.2"
     },
@@ -65,6 +65,8 @@
         "zod": "^3.25.0 || ^4.0.0"
     },
     "devDependencies": {
+        "glob": "^13.0.6",
+        "ignore": "^7.0.5",
         "zod": "^4.4.3"
     }
 }

@@ -12,8 +12,8 @@ const pkgPath = join(process.cwd(), 'package.json')
 const bakPath = pkgPath + '.bak'
 
 if (!existsSync(bakPath)) {
-	console.log('  No backup found, nothing to restore.')
-	process.exit(0)
+  console.log('  No backup found, nothing to restore.')
+  process.exit(0)
 }
 
 const name = JSON.parse(readFileSync(pkgPath, 'utf-8')).name
@@ -25,6 +25,6 @@ rmSync(join(process.cwd(), 'LICENSE'), { force: true })
 console.log('  ✓ LICENSE removed')
 
 if (name === 'page-agent') {
-	rmSync(join(process.cwd(), 'README.md'), { force: true })
-	console.log('  ✓ README.md removed')
+  rmSync(join(process.cwd(), 'README.md'), { force: true })
+  console.log('  ✓ README.md removed')
 }

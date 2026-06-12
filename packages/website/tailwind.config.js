@@ -1,3 +1,3 @@
 export default {
-	important: '#root',
+  important: '#root',
 }

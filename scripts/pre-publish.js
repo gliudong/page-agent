@@ -16,8 +16,8 @@ const pkg = JSON.parse(raw)
 
 const publishConfig = pkg.publishConfig
 if (!publishConfig) {
-	console.log('  No publishConfig found, skipping manifest rewrite.')
-	process.exit(0)
+  console.log('  No publishConfig found, skipping manifest rewrite.')
+  process.exit(0)
 }
 
 // Backup the original file byte-for-byte
@@ -25,7 +25,7 @@ copyFileSync(pkgPath, pkgPath + '.bak')
 console.log('  ✓ package.json backed up')
 
 for (const [field, value] of Object.entries(publishConfig)) {
-	pkg[field] = value
+  pkg[field] = value
 }
 delete pkg.publishConfig
 
@@ -37,6 +37,6 @@ copyFileSync(join(root, 'LICENSE'), join(process.cwd(), 'LICENSE'))
 console.log('  ✓ LICENSE copied')
 
 if (pkg.name === 'page-agent') {
-	copyFileSync(join(root, 'README.md'), join(process.cwd(), 'README.md'))
-	console.log('  ✓ README.md copied')
+  copyFileSync(join(root, 'README.md'), join(process.cwd(), 'README.md'))
+  console.log('  ✓ README.md copied')
 }

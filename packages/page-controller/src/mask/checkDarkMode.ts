@@ -3,25 +3,25 @@
  * @returns {boolean} - True if a common dark mode class is found.
  */
 function hasDarkModeClass() {
-	const DEFAULT_DARK_MODE_CLASSES = ['dark', 'dark-mode', 'theme-dark', 'night', 'night-mode']
+  const DEFAULT_DARK_MODE_CLASSES = ['dark', 'dark-mode', 'theme-dark', 'night', 'night-mode']
 
-	const htmlElement = document.documentElement
-	const bodyElement = document.body || document.documentElement // can be null in some cases
+  const htmlElement = document.documentElement
+  const bodyElement = document.body || document.documentElement // can be null in some cases
 
-	// Check class names on <html> and <body>
-	for (const className of DEFAULT_DARK_MODE_CLASSES) {
-		if (htmlElement.classList.contains(className) || bodyElement?.classList.contains(className)) {
-			return true
-		}
-	}
+  // Check class names on <html> and <body>
+  for (const className of DEFAULT_DARK_MODE_CLASSES) {
+    if (htmlElement.classList.contains(className) || bodyElement?.classList.contains(className)) {
+      return true
+    }
+  }
 
-	// Some sites use data attributes
-	const darkThemeAttribute = htmlElement.getAttribute('data-theme')
-	if (darkThemeAttribute?.toLowerCase().includes('dark')) {
-		return true
-	}
+  // Some sites use data attributes
+  const darkThemeAttribute = htmlElement.getAttribute('data-theme')
+  if (darkThemeAttribute?.toLowerCase().includes('dark')) {
+    return true
+  }
 
-	return false
+  return false
 }
 
 /**
@@ -30,15 +30,15 @@ function hasDarkModeClass() {
  * @returns {{r: number, g: number, b: number}|null}
  */
 function parseRgbColor(colorString: string) {
-	const rgbMatch = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(colorString)
-	if (!rgbMatch) {
-		return null // Not a valid rgb/rgba string
-	}
-	return {
-		r: parseInt(rgbMatch[1]),
-		g: parseInt(rgbMatch[2]),
-		b: parseInt(rgbMatch[3]),
-	}
+  const rgbMatch = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(colorString)
+  if (!rgbMatch) {
+    return null // Not a valid rgb/rgba string
+  }
+  return {
+    r: parseInt(rgbMatch[1]),
+    g: parseInt(rgbMatch[2]),
+    b: parseInt(rgbMatch[3]),
+  }
 }
 
 /**
@@ -48,19 +48,19 @@ function parseRgbColor(colorString: string) {
  * @returns {boolean} - True if the color is considered dark.
  */
 function isColorDark(colorString: string, threshold = 128) {
-	if (!colorString || colorString === 'transparent' || colorString.startsWith('rgba(0, 0, 0, 0)')) {
-		return false // Transparent is not dark
-	}
+  if (!colorString || colorString === 'transparent' || colorString.startsWith('rgba(0, 0, 0, 0)')) {
+    return false // Transparent is not dark
+  }
 
-	const rgb = parseRgbColor(colorString)
-	if (!rgb) {
-		return false // Could not parse color
-	}
+  const rgb = parseRgbColor(colorString)
+  if (!rgb) {
+    return false // Could not parse color
+  }
 
-	// Calculate perceived luminance using the standard formula
-	const luminance = 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b
+  // Calculate perceived luminance using the standard formula
+  const luminance = 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b
 
-	return luminance < threshold
+  return luminance < threshold
 }
 
 /**
@@ -68,23 +68,23 @@ function isColorDark(colorString: string, threshold = 128) {
  * @returns {boolean}
  */
 function isBackgroundDark() {
-	// We check both <html> and <body> because some pages set the color on <html>
-	const htmlStyle = window.getComputedStyle(document.documentElement)
-	const bodyStyle = window.getComputedStyle(document.body || document.documentElement)
+  // We check both <html> and <body> because some pages set the color on <html>
+  const htmlStyle = window.getComputedStyle(document.documentElement)
+  const bodyStyle = window.getComputedStyle(document.body || document.documentElement)
 
-	// Get background colors
-	const htmlBgColor = htmlStyle.backgroundColor
-	const bodyBgColor = bodyStyle.backgroundColor
+  // Get background colors
+  const htmlBgColor = htmlStyle.backgroundColor
+  const bodyBgColor = bodyStyle.backgroundColor
 
-	// The body's background might be transparent, in which case we should
-	// fall back to the html element's background.
-	if (isColorDark(bodyBgColor)) {
-		return true
-	} else if (bodyBgColor === 'transparent' || bodyBgColor.startsWith('rgba(0, 0, 0, 0)')) {
-		return isColorDark(htmlBgColor)
-	}
+  // The body's background might be transparent, in which case we should
+  // fall back to the html element's background.
+  if (isColorDark(bodyBgColor)) {
+    return true
+  } else if (bodyBgColor === 'transparent' || bodyBgColor.startsWith('rgba(0, 0, 0, 0)')) {
+    return isColorDark(htmlBgColor)
+  }
 
-	return false
+  return false
 }
 
 /**
@@ -93,23 +93,23 @@ function isBackgroundDark() {
  * @returns {boolean} - True if the page is likely dark.
  */
 export function isPageDark() {
-	try {
-		// Strategy 1: Check for common dark mode classes
-		if (hasDarkModeClass()) {
-			return true
-		}
+  try {
+    // Strategy 1: Check for common dark mode classes
+    if (hasDarkModeClass()) {
+      return true
+    }
 
-		// Strategy 2: Analyze the computed background color
-		if (isBackgroundDark()) {
-			return true
-		}
+    // Strategy 2: Analyze the computed background color
+    if (isBackgroundDark()) {
+      return true
+    }
 
-		// @TODO add more checks here, e.g., analyzing text color,
-		// or checking the background of major layout elements like <main> or #app.
+    // @TODO add more checks here, e.g., analyzing text color,
+    // or checking the background of major layout elements like <main> or #app.
 
-		return false
-	} catch (error) {
-		console.warn('Error determining if page is dark:', error)
-		return false
-	}
+    return false
+  } catch (error) {
+    console.warn('Error determining if page is dark:', error)
+    return false
+  }
 }

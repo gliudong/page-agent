@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <!-- Design System: PageAgent Design System (Warp + Linear + Raycast fusion) -->
+  <!-- Prototype Type: Floating Panel — 380px compact layout -->
+  <!-- Export: Standalone HTML — All resources inlined, no external dependencies -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PageAgent — 浏览器自动化任务配置器 (浮窗版)</title>
+  <!-- Fonts: Inter & JetBrains Mono resolved via system font stack — no CDN required -->
+  <style>
+    /* ========================================
+       CSS Variables — PageAgent Design System (Float Panel Overrides)
+       ======================================== */
+    :root {
+      /* Surface */
+      --color-canvas: #0d1117;
+      --color-surface: #161b22;
+      --color-surface-raised: #1c2128;
+      --color-surface-overlay: #21262d;
+      --color-surface-inset: #0a0e14;
+
+      /* Primary */
+      --color-primary: #58a6ff;
+      --color-primary-hover: #79c0ff;
+      --color-primary-pressed: #388bfd;
+      --color-primary-muted: rgba(56, 139, 253, 0.15);
+      --color-primary-subtle: rgba(56, 139, 253, 0.08);
+
+      /* Text */
+      --color-text-primary: #e6edf3;
+      --color-text-secondary: #8b949e;
+      --color-text-tertiary: #6e7681;
+      --color-text-inverse: #0d1117;
+      --color-text-link: #58a6ff;
+
+      /* Border */
+      --color-border-default: #30363d;
+      --color-border-muted: #21262d;
+      --color-border-emphasis: #484f58;
+
+      /* Semantic */
+      --color-success: #3fb950;
+      --color-success-muted: rgba(63, 185, 80, 0.15);
+      --color-warning: #d29922;
+      --color-warning-muted: rgba(210, 153, 34, 0.15);
+      --color-danger: #f85149;
+      --color-danger-muted: rgba(248, 81, 73, 0.15);
+
+      /* Syntax Highlighting */
+      --color-syntax-keyword: #ff7b72;
+      --color-syntax-string: #a5d6ff;
+      --color-syntax-comment: #6e7681;
+      --color-syntax-number: #79c0ff;
+      --color-syntax-boolean: #ff7b72;
+      --color-syntax-property: #d2a8ff;
+      --color-syntax-operator: #79c0ff;
+      --color-syntax-variable: #ffa657;
+      --color-syntax-tag: #7ee787;
+
+      /* Font — System font stack (offline-capable) */
+      --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", "Monaco", "Menlo", "Consolas", "Liberation Mono", monospace;
+      --font-sans: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+
+      /* Spacing */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-10: 40px;
+
+      /* Z-index */
+      --z-base: 0;
+      --z-sticky: 100;
+      --z-dropdown: 200;
+      --z-overlay: 300;
+      --z-dialog: 400;
+      --z-toast: 500;
+
+      /* Radius */
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+      --radius-xl: 12px;
+
+      /* Transition */
+      --transition-fast: 150ms ease;
+      --transition-normal: 200ms ease;
+      --transition-slow: 300ms ease;
+
+      /* Animation Duration */
+      --duration-instant: 100ms;
+      --duration-fast: 200ms;
+      --duration-normal: 300ms;
+      --duration-slow: 500ms;
+
+      /* Easing */
+      --ease-default: cubic-bezier(0.2, 0, 0, 1);
+      --ease-in: cubic-bezier(0.4, 0, 1, 1);
+      --ease-out: cubic-bezier(0, 0, 0.2, 1);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      /* Tab */
+      --tab-size: 2;
+
+      /* Layout — Float Panel Compact */
+      --topbar-height: 40px;
+      --bottombar-height: 44px;
+      --gutter-width: 0px; /* hidden in float mode */
+      --editor-line-height: 21.45px; /* 13px * 1.65 */
+    }
+
+    /* ========================================
+       Reset & Base
+       ======================================== */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: #0a0e14;
+      color: var(--color-text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ========================================
+       Float Panel Container — 380px wide
+       ======================================== */
+    .panel-container {
+      width: 380px;
+      height: 520px;
+      margin: 40px auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--color-canvas);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      box-shadow:
+        0 16px 48px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.06);
+      position: relative;
+    }
+
+    /* ========================================
+       App Container — Three-segment layout
+       ======================================== */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+
+    /* ========================================
+       Top Bar (40px) — Compact
+       ======================================== */
+    .topbar {
+      height: var(--topbar-height);
+      min-height: var(--topbar-height);
+      background: var(--color-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--space-2);
+      border-bottom: 1px solid var(--color-border-muted);
+      z-index: var(--z-sticky);
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .topbar-center {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    /* ---- Status Indicator ---- */
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: 11px;
+      font-weight: 500;
+      font-family: var(--font-sans);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+      transition: background var(--transition-normal);
+    }
+
+    .status-dot.is-ready {
+      background: var(--color-success);
+    }
+
+    .status-dot.is-running {
+      background: var(--color-warning);
+      animation: status-pulse 1.2s ease-in-out infinite;
+    }
+
+    .status-dot.is-success {
+      background: var(--color-success);
+    }
+
+    .status-dot.is-error {
+      background: var(--color-danger);
+    }
+
+    .status-text {
+      color: var(--color-text-secondary);
+      transition: color var(--transition-normal);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 80px;
+    }
+
+    .status-text.is-running {
+      color: var(--color-warning);
+    }
+
+    .status-text.is-success {
+      color: var(--color-success);
+    }
+
+    .status-text.is-error {
+      color: var(--color-danger);
+    }
+
+    @keyframes status-pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(210, 153, 34, 0.4); }
+      50% { opacity: 0.8; box-shadow: 0 0 0 4px rgba(210, 153, 34, 0); }
+    }
+
+    /* ---- Ghost Buttons (Toolbar) — Compact 28×28 ---- */
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-size: 14px;
+      transition: background var(--transition-fast), color var(--transition-fast);
+      position: relative;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--color-text-primary);
+    }
+
+    .btn-ghost:active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--color-text-primary);
+    }
+
+    .btn-ghost .btn-label {
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      line-height: 1;
+    }
+
+    /* ---- Recording Button — Compact ---- */
+    .btn-recording {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+
+    .btn-recording:hover {
+      background: rgba(248, 81, 73, 0.1);
+      color: var(--color-danger);
+    }
+
+    .btn-recording.is-recording {
+      color: var(--color-danger);
+    }
+
+    .btn-recording.is-recording:hover {
+      background: rgba(248, 81, 73, 0.15);
+    }
+
+    .btn-recording .rec-icon {
+      display: inline-block;
+      transition: color var(--transition-fast);
+    }
+
+    .btn-recording.is-recording .rec-icon {
+      animation: recording-pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes recording-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(1.15); }
+    }
+
+    /* ---- Recording Badge ---- */
+    .recording-badge {
+      display: none;
+      align-items: center;
+      gap: var(--space-1);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--color-danger);
+      padding: 2px 6px;
+      border-radius: var(--radius-md);
+      background: var(--color-danger-muted);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .recording-badge.is-visible {
+      display: inline-flex;
+    }
+
+    .recording-badge-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--color-danger);
+      animation: recording-pulse 1.5s ease-in-out infinite;
+    }
+
+    /* ---- SVG Icon Utility ---- */
+    .icon-svg {
+      width: 15px;
+      height: 15px;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    /* ========================================
+       Editor Area (flex: 1) — No gutter
+       ======================================== */
+    .editor-area {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      background: var(--color-surface);
+      min-height: 120px;
+    }
+
+    /* ---- Line Numbers — HIDDEN in float mode ---- */
+    .line-numbers {
+      display: none;
+    }
+
+    /* ---- Code Content ---- */
+    .code-content {
+      flex: 1;
+      overflow: auto;
+      padding: var(--space-3) var(--space-3) var(--space-3) var(--space-3);
+      position: relative;
+      white-space: pre;
+    }
+
+    .code-content::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .code-content::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .code-content::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 3px;
+    }
+
+    .code-content::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    /* ---- Code Line ---- */
+    .code-line {
+      height: var(--editor-line-height);
+      display: flex;
+      align-items: flex-start;
+      position: relative;
+      cursor: text;
+      padding-left: var(--space-2);
+      transition: background var(--transition-fast);
+    }
+
+    .code-line:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .code-line.is-current {
+      background: rgba(56, 139, 253, 0.04);
+    }
+
+    .code-line.is-current::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--color-primary);
+    }
+
+    /* Fold icon area */
+    .line-fold {
+      width: 18px;
+      min-width: 18px;
+      height: var(--editor-line-height);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .fold-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      font-size: 8px;
+      color: transparent;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: color var(--transition-fast), background var(--transition-fast);
+    }
+
+    .code-line:hover .fold-icon,
+    .fold-icon:hover {
+      color: var(--color-border-emphasis);
+    }
+
+    .fold-icon:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--color-text-secondary) !important;
+    }
+
+    .fold-icon.is-visible {
+      color: var(--color-border-emphasis);
+    }
+
+    /* Code text — 12px for compact float panel */
+    .line-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      white-space: pre;
+      tab-size: var(--tab-size);
+      position: relative;
+    }
+
+    /* Indent guides — rendered as inline-block spans */
+    .indent-guide {
+      display: inline-block;
+      width: 2ch; /* 2 spaces per indent level */
+      height: var(--editor-line-height);
+      position: relative;
+    }
+
+    .indent-guide::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--color-border-muted);
+      opacity: 0.35;
+    }
+
+    /* Active indent guide (current scope) */
+    .indent-guide.is-active::before {
+      background: var(--color-primary-subtle);
+      opacity: 1;
+    }
+
+    /* ========================================
+       Syntax Highlighting
+       ======================================== */
+    .syn-keyword  { color: var(--color-syntax-keyword); }
+    .syn-string   { color: var(--color-syntax-string); }
+    .syn-comment  { color: var(--color-syntax-comment); font-style: italic; }
+    .syn-number   { color: var(--color-syntax-number); }
+    .syn-boolean  { color: var(--color-syntax-boolean); }
+    .syn-property { color: var(--color-syntax-property); }
+    .syn-operator { color: var(--color-syntax-operator); }
+    .syn-variable { color: var(--color-syntax-variable); }
+    .syn-tag      { color: var(--color-syntax-tag); }
+
+    /* ========================================
+       Bottom Bar (44px) — Compact, icon-only buttons
+       ======================================== */
+    .bottombar {
+      height: var(--bottombar-height);
+      min-height: var(--bottombar-height);
+      background: var(--color-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--space-3);
+      border-top: 1px solid var(--color-border-muted);
+      z-index: var(--z-sticky);
+      flex-shrink: 0;
+    }
+
+    .bottombar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .bottombar-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    /* ---- Primary Button (Run) — 32px ---- */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      height: 32px;
+      width: 32px;
+      padding: 0;
+      background: var(--color-primary);
+      color: var(--color-text-inverse);
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transition-slow), transform var(--transition-fast);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--color-primary-hover);
+      transform: translateY(-0.5px);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      background: var(--color-primary-pressed);
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      background: rgba(56, 139, 253, 0.3);
+      color: rgba(13, 17, 23, 0.5);
+      cursor: not-allowed;
+    }
+
+    .btn-primary .btn-icon {
+      font-size: 10px;
+      line-height: 1;
+    }
+
+    .btn-primary .btn-text {
+      display: none;
+    }
+
+    /* Run button — Loading */
+    .btn-primary.is-loading {
+      background: var(--color-primary);
+      cursor: wait;
+    }
+
+    .btn-primary.is-loading .btn-text {
+      visibility: hidden;
+    }
+
+    .btn-primary.is-loading .btn-icon {
+      visibility: hidden;
+    }
+
+    .btn-primary.is-loading::after {
+      content: '';
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border: 2px solid transparent;
+      border-top-color: var(--color-text-inverse);
+      border-radius: 50%;
+      animation: btn-spinner 0.6s linear infinite;
+    }
+
+    @keyframes btn-spinner {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Run button — Success */
+    .btn-primary.is-success {
+      background: var(--color-success);
+      transition: background var(--transition-slow);
+      cursor: default;
+    }
+
+    /* Run button — Error */
+    .btn-primary.is-error {
+      background: var(--color-danger);
+      color: var(--color-text-primary);
+      animation: btn-shake 0.3s ease;
+      cursor: default;
+    }
+
+    @keyframes btn-shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-3px); }
+      40% { transform: translateX(3px); }
+      60% { transform: translateX(-2px); }
+      80% { transform: translateX(2px); }
+    }
+
+    /* ---- Secondary Button (Save / Export) — Compact icon-only ---- */
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      height: 28px;
+      width: 28px;
+      padding: 0;
+      background: transparent;
+      color: var(--color-text-secondary);
+      border: 1px solid var(--color-border-default);
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+      flex-shrink: 0;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--color-border-emphasis);
+      color: var(--color-text-primary);
+    }
+
+    .btn-secondary:active {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--color-border-emphasis);
+      color: var(--color-text-primary);
+    }
+
+    .btn-secondary .btn-icon {
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    .btn-secondary .btn-text {
+      display: none;
+    }
+
+    /* ---- Run Result Indicator ---- */
+    .run-result {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      font-size: 11px;
+      font-family: var(--font-sans);
+      color: var(--color-text-tertiary);
+      transition: color var(--transition-normal);
+      min-height: 18px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 140px;
+    }
+
+    .run-result.is-success { color: var(--color-success); }
+    .run-result.is-error   { color: var(--color-danger); }
+    .run-result.is-running { color: var(--color-warning); }
+
+    .run-result-icon {
+      font-size: 11px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    /* ========================================
+       Dropdown Menu
+       ======================================== */
+    .dropdown-wrapper {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: 4px;
+      background: var(--color-surface-overlay);
+      border: 1px solid var(--color-border-default);
+      border-radius: var(--radius-lg);
+      padding: var(--space-1) 0;
+      min-width: 160px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      z-index: var(--z-dropdown);
+      display: none;
+    }
+
+    .dropdown-menu.is-visible {
+      display: block;
+    }
+
+    .dropdown-item {
+      display: flex;
+      align-items: center;
+      height: 30px;
+      padding: 0 var(--space-3);
+      font-size: 12px;
+      font-family: var(--font-sans);
+      color: var(--color-text-primary);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      margin: 0 4px;
+      transition: background var(--transition-fast);
+    }
+
+    .dropdown-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .dropdown-item.is-active {
+      background: var(--color-primary-muted);
+      color: var(--color-primary);
+    }
+
+    .dropdown-item.is-disabled {
+      color: var(--color-border-emphasis);
+      cursor: not-allowed;
+    }
+
+    .dropdown-divider {
+      height: 1px;
+      background: var(--color-border-muted);
+      margin: var(--space-1) 0;
+    }
+
+    /* ========================================
+       Focus & Accessibility
+       ======================================== */
+    :focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+
+    button:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    /* ========================================
+       Accessibility — Reduced Motion
+       ======================================== */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Float Panel: 380px wide, simulates the real floating panel -->
+  <div class="panel-container">
+    <div class="app">
+      <!-- ========== Top Bar (40px) ========== -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="status-indicator">
+            <span class="status-dot is-ready" id="statusDot"></span>
+            <span class="status-text" id="statusText">就绪</span>
+          </div>
+        </div>
+
+        <div class="topbar-center">
+          <!-- Settings -->
+          <button class="btn-ghost" title="设置" aria-label="设置">
+            <svg class="icon-svg" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm7-3.5v3.04l2.12 1.23a.75.75 0 1 1-.74 1.3L6.63 8.63A.75.75 0 0 1 6 8V4.5a.75.75 0 0 1 1.5 0Z"/>
+            </svg>
+          </button>
+
+          <!-- Text Tool -->
+          <button class="btn-ghost" title="文字工具" aria-label="文字工具">
+            <span class="btn-label">T</span>
+          </button>
+
+          <!-- Record -->
+          <button class="btn-recording" id="recordBtn" title="录制" aria-label="录制">
+            <span class="rec-icon">●</span>
+          </button>
+
+          <!-- Dropdown Menu -->
+          <div class="dropdown-wrapper">
+            <button class="btn-ghost" id="menuBtn" title="更多操作" aria-label="更多操作">
+              <svg class="icon-svg" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm-6.5 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/>
+              </svg>
+            </button>
+            <div class="dropdown-menu" id="dropdownMenu">
+              <div class="dropdown-item">新建配置</div>
+              <div class="dropdown-item">从模板创建</div>
+              <div class="dropdown-divider"></div>
+              <div class="dropdown-item">格式化 YAML</div>
+              <div class="dropdown-item">验证语法</div>
+              <div class="dropdown-divider"></div>
+              <div class="dropdown-item is-disabled">版本历史</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="recording-badge" id="recordingBadge">
+            <span class="recording-badge-dot"></span>
+            <span>REC</span>
+          </div>
+          <button class="btn-ghost" id="closeBtn" title="关闭" aria-label="关闭">
+            <svg class="icon-svg" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.75.75 0 0 1 1.06 1.06L9.06 8l3.22 3.22a.75.75 0 0 1-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ========== Editor Area (flex: 1) ========== -->
+      <main class="editor-area">
+        <!-- Line numbers HIDDEN in float panel mode -->
+        <div class="line-numbers" id="lineNumbers" style="display:none;"></div>
+        <div class="code-content" id="codeContent"></div>
+      </main>
+
+      <!-- ========== Bottom Bar (44px) ========== -->
+      <footer class="bottombar">
+        <div class="bottombar-left">
+          <button class="btn-primary" id="runBtn" title="运行 (Run)">
+            <span class="btn-icon">▶</span>
+            <span class="btn-text">Run</span>
+          </button>
+          <button class="btn-secondary" id="saveBtn" title="保存 (Save)">
+            <span class="btn-icon">✓</span>
+            <span class="btn-text">Save</span>
+          </button>
+          <button class="btn-secondary" id="exportBtn" title="导出 (Export)">
+            <span class="btn-icon">↓</span>
+            <span class="btn-text">Export</span>
+          </button>
+        </div>
+
+        <div class="bottombar-right">
+          <div class="run-result" id="runResult">
+            <span class="run-result-icon" id="runResultIcon"></span>
+            <span id="runResultText"></span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    /* ========================================
+       YAML Code Data Model
+       ========================================
+       foldGroup on header line = group it controls
+       Child lines' foldGroup = parent group they belong to
+    */
+    const codeLines = [
+      { indent: 0, tokens: [{ type: 'comment', text: '# PageAgent 任务配置' }] },
+      { indent: 0, tokens: [{ type: 'property', text: 'web' }, { type: 'operator', text: ':' }], foldControls: 'web' },
+      { indent: 2, tokens: [{ type: 'property', text: 'url' }, { type: 'operator', text: ': ' }, { type: 'string', text: '"https://example.com"' }], foldGroup: 'web' },
+      { indent: 0, tokens: [] },
+      { indent: 0, tokens: [{ type: 'keyword', text: 'tasks' }, { type: 'operator', text: ':' }], foldControls: 'tasks' },
+      { indent: 2, tokens: [{ type: 'operator', text: '- ' }, { type: 'property', text: 'name' }, { type: 'operator', text: ': ' }, { type: 'string', text: '"登录测试"' }], foldGroup: 'tasks' },
+      { indent: 2, tokens: [{ type: 'property', text: 'flow' }, { type: 'operator', text: ':' }], foldControls: 'flow-1', foldGroup: 'tasks' },
+      { indent: 4, tokens: [{ type: 'operator', text: '- ' }, { type: 'tag', text: 'ai' }, { type: 'operator', text: ': ' }, { type: 'string', text: '"点击登录按钮"' }], foldGroup: 'flow-1' },
+      { indent: 4, tokens: [{ type: 'operator', text: '- ' }, { type: 'tag', text: 'click' }, { type: 'operator', text: ': ' }, { type: 'string', text: '"#login-btn"' }], foldGroup: 'flow-1' },
+      { indent: 0, tokens: [] },
+      { indent: 2, tokens: [{ type: 'operator', text: '- ' }, { type: 'property', text: 'name' }, { type: 'operator', text: ': ' }, { type: 'string', text: '"数据验证"' }], foldGroup: 'tasks' },
+      { indent: 2, tokens: [{ type: 'property', text: 'flow' }, { type: 'operator', text: ':' }], foldControls: 'flow-2', foldGroup: 'tasks' },
+      { indent: 4, tokens: [{ type: 'operator', text: '- ' }, { type: 'tag', text: 'navigate' }, { type: 'operator', text: ': ' }, { type: 'string', text: '"/dashboard"' }], foldGroup: 'flow-2' },
+    ];
+
+    // ---- State ----
+    let currentLine = 0;
+    let foldState = {};       // foldGroup -> true = collapsed
+    let runState = 'default';
+    let runCycleCount = 0;
+    let isRecording = false;
+
+    // ---- Compute visible lines (respecting fold state) ----
+    function getVisibleLines() {
+      const visible = [];
+      const collapsed = new Set(Object.keys(foldState).filter(k => foldState[k]));
+
+      for (let i = 0; i < codeLines.length; i++) {
+        const line = codeLines[i];
+        // If line belongs to a collapsed group, hide it
+        if (line.foldGroup && collapsed.has(line.foldGroup)) {
+          continue;
+        }
+        visible.push({ ...line, lineIndex: i });
+      }
+
+      return visible;
+    }
+
+    // ---- Escape HTML ----
+    function esc(text) {
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // ---- Render Code ----
+    function renderCode() {
+      const lineNumbersEl = document.getElementById('lineNumbers');
+      const codeContentEl = document.getElementById('codeContent');
+      const visibleLines = getVisibleLines();
+
+      // Line numbers (hidden in float mode, but still render for safety)
+      let lnHtml = '';
+      visibleLines.forEach(line => {
+        const cls = line.lineIndex === currentLine ? 'line-number is-active' : 'line-number';
+        lnHtml += `<div class="${cls}" data-line="${line.lineIndex}">${line.lineIndex + 1}</div>`;
+      });
+      lineNumbersEl.innerHTML = lnHtml;
+
+      // Code content
+      let codeHtml = '';
+      const collapsed = new Set(Object.keys(foldState).filter(k => foldState[k]));
+
+      visibleLines.forEach(line => {
+        const isCurrent = line.lineIndex === currentLine;
+        const indent = line.indent;
+
+        // Fold icon
+        let foldHtml = '';
+        if (line.foldControls) {
+          const isCollapsed = collapsed.has(line.foldControls);
+          const icon = isCollapsed ? '▶' : '▼';
+          foldHtml = `<span class="fold-icon is-visible" data-fold="${line.foldControls}">${icon}</span>`;
+        }
+
+        // Indent guides — one guide per indent level (2 spaces each)
+        let indentGuides = '';
+        const indentLevels = indent / 2;
+        for (let level = 0; level < indentLevels; level++) {
+          indentGuides += `<span class="indent-guide"></span>`;
+        }
+
+        // Code tokens
+        let tokenHtml = '';
+        if (line.tokens.length === 0) {
+          tokenHtml = '\n'; // ensures line height
+        } else {
+          line.tokens.forEach(t => {
+            tokenHtml += `<span class="syn-${t.type}">${esc(t.text)}</span>`;
+          });
+        }
+
+        const lineClass = isCurrent ? 'code-line is-current' : 'code-line';
+        codeHtml += `<div class="${lineClass}" data-line="${line.lineIndex}">`;
+        codeHtml += `<span class="line-fold">${foldHtml}</span>`;
+        codeHtml += `<span class="line-text">${indentGuides}${tokenHtml}</span>`;
+        codeHtml += `</div>`;
+      });
+
+      codeContentEl.innerHTML = codeHtml;
+
+      // ---- Event listeners ----
+      // Line click — set current line
+      codeContentEl.querySelectorAll('.code-line').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('.fold-icon')) return; // don't set line on fold click
+          setCurrentLine(parseInt(el.dataset.line));
+        });
+      });
+
+      // Fold icon click
+      codeContentEl.querySelectorAll('.fold-icon').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const group = el.dataset.fold;
+          foldState[group] = !foldState[group];
+          renderCode();
+        });
+      });
+    }
+
+    function setCurrentLine(index) {
+      currentLine = index;
+      renderCode();
+    }
+
+    // ========================================
+    // Run Button State Machine
+    // ========================================
+    const runBtn = document.getElementById('runBtn');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const runResult = document.getElementById('runResult');
+    const runResultIcon = document.getElementById('runResultIcon');
+    const runResultText = document.getElementById('runResultText');
+
+    function setRunState(state) {
+      runState = state;
+
+      // Reset
+      runBtn.classList.remove('is-loading', 'is-success', 'is-error');
+      statusDot.classList.remove('is-ready', 'is-running', 'is-success', 'is-error');
+      statusText.classList.remove('is-running', 'is-success', 'is-error');
+      runResult.classList.remove('is-success', 'is-error', 'is-running');
+
+      switch (state) {
+        case 'default':
+          statusDot.classList.add('is-ready');
+          statusText.textContent = '就绪';
+          runBtn.disabled = false;
+          runBtn.querySelector('.btn-icon').textContent = '▶';
+          runResultIcon.textContent = '';
+          runResultText.textContent = '';
+          break;
+
+        case 'loading':
+          runBtn.classList.add('is-loading');
+          runBtn.disabled = true;
+          statusDot.classList.add('is-running');
+          statusText.classList.add('is-running');
+          statusText.textContent = '运行中...';
+          runResult.classList.add('is-running');
+          runResultIcon.textContent = '◎';
+          runResultText.textContent = '正在执行...';
+          break;
+
+        case 'success':
+          runBtn.classList.add('is-success');
+          runBtn.disabled = true;
+          runBtn.querySelector('.btn-icon').textContent = '✓';
+          statusDot.classList.add('is-success');
+          statusText.classList.add('is-success');
+          statusText.textContent = '成功';
+          runResult.classList.add('is-success');
+          runResultIcon.textContent = '✓';
+          runResultText.textContent = '2 个任务通过';
+          break;
+
+        case 'error':
+          runBtn.classList.add('is-error');
+          runBtn.disabled = true;
+          runBtn.querySelector('.btn-icon').textContent = '✕';
+          statusDot.classList.add('is-error');
+          statusText.classList.add('is-error');
+          statusText.textContent = '出错';
+          runResult.classList.add('is-error');
+          runResultIcon.textContent = '✕';
+          runResultText.textContent = '"登录测试" 失败';
+          break;
+      }
+    }
+
+    runBtn.addEventListener('click', () => {
+      if (runState !== 'default') return;
+
+      setRunState('loading');
+
+      setTimeout(() => {
+        runCycleCount++;
+        const nextState = (runCycleCount % 2 === 1) ? 'success' : 'error';
+        setRunState(nextState);
+
+        setTimeout(() => {
+          setRunState('default');
+        }, 2000);
+      }, 1500);
+    });
+
+    // ========================================
+    // Recording Button
+    // ========================================
+    const recordBtn = document.getElementById('recordBtn');
+    const recordingBadge = document.getElementById('recordingBadge');
+
+    recordBtn.addEventListener('click', () => {
+      isRecording = !isRecording;
+      recordBtn.classList.toggle('is-recording', isRecording);
+      recordingBadge.classList.toggle('is-visible', isRecording);
+    });
+
+    // ========================================
+    // Dropdown Menu
+    // ========================================
+    const menuBtn = document.getElementById('menuBtn');
+    const dropdownMenu = document.getElementById('dropdownMenu');
+
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dropdownMenu.classList.toggle('is-visible');
+    });
+
+    document.addEventListener('click', () => {
+      dropdownMenu.classList.remove('is-visible');
+    });
+
+    // ========================================
+    // Initialize
+    // ========================================
+    renderCode();
+  </script>
+</body>
+</html>

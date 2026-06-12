@@ -24,29 +24,29 @@ const oldVersion = rootPkg.version
 const newVersion = versionArg ?? rootPkg.version
 
 if (!newVersion) {
-	console.log(chalk.yellow('⚠️  No version found in root package.json.\n'))
-	exit(1)
+  console.log(chalk.yellow('⚠️  No version found in root package.json.\n'))
+  exit(1)
 }
 
 console.log(chalk.cyan.bold('\n📦 Syncing version\n'))
 
 // Update root package.json if new version specified
 if (versionArg) {
-	rootPkg.version = newVersion
-	writeFileSync(rootPkgPath, JSON.stringify(rootPkg, null, '    ') + '\n')
-	console.log(
-		chalk.green('✓') +
-			` ${chalk.bold('root')}: ${chalk.dim(oldVersion)} → ${chalk.yellow(newVersion)}`
-	)
+  rootPkg.version = newVersion
+  writeFileSync(rootPkgPath, JSON.stringify(rootPkg, null, '    ') + '\n')
+  console.log(
+    chalk.green('✓') +
+      ` ${chalk.bold('root')}: ${chalk.dim(oldVersion)} → ${chalk.yellow(newVersion)}`
+  )
 } else {
-	console.log(chalk.dim('  root:') + ` ${chalk.yellow(newVersion)} ${chalk.dim('(source)')}`)
+  console.log(chalk.dim('  root:') + ` ${chalk.yellow(newVersion)} ${chalk.dim('(source)')}`)
 }
 
 // Sync to all packages
 const packagesDir = join(rootDir, 'packages')
 const packages = readdirSync(packagesDir, { withFileTypes: true })
-	.filter((d) => d.isDirectory())
-	.map((d) => d.name)
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name)
 
 let hasChanges = !!versionArg
 
@@ -54,7 +54,7 @@ let hasChanges = !!versionArg
  * Check if a dependency name is a page-agent internal package
  */
 function isInternalPackage(name) {
-	return name === 'page-agent' || name.startsWith('@page-agent/')
+  return name === 'page-agent' || name.startsWith('@page-agent/')
 }
 
 /**
@@ -62,46 +62,46 @@ function isInternalPackage(name) {
  * @returns {boolean} Whether any changes were made
  */
 function updateInternalDeps(deps, newVersion) {
-	if (!deps) return false
-	let changed = false
-	for (const [name, version] of Object.entries(deps)) {
-		if (isInternalPackage(name) && version !== newVersion) {
-			deps[name] = newVersion
-			changed = true
-		}
-	}
-	return changed
+  if (!deps) return false
+  let changed = false
+  for (const [name, version] of Object.entries(deps)) {
+    if (isInternalPackage(name) && version !== newVersion) {
+      deps[name] = newVersion
+      changed = true
+    }
+  }
+  return changed
 }
 
 for (const pkg of packages) {
-	const pkgPath = join(packagesDir, pkg, 'package.json')
-	if (!existsSync(pkgPath)) continue
+  const pkgPath = join(packagesDir, pkg, 'package.json')
+  if (!existsSync(pkgPath)) continue
 
-	const pkgJson = JSON.parse(readFileSync(pkgPath, 'utf-8'))
-	let pkgChanged = false
+  const pkgJson = JSON.parse(readFileSync(pkgPath, 'utf-8'))
+  let pkgChanged = false
 
-	// Update package version
-	if (pkgJson.version !== newVersion) {
-		pkgJson.version = newVersion
-		pkgChanged = true
-	}
+  // Update package version
+  if (pkgJson.version !== newVersion) {
+    pkgJson.version = newVersion
+    pkgChanged = true
+  }
 
-	// Update internal dependencies (dependencies only, devDeps keep "*")
-	if (updateInternalDeps(pkgJson.dependencies, newVersion)) {
-		pkgChanged = true
-	}
+  // Update internal dependencies (dependencies only, devDeps keep "*")
+  if (updateInternalDeps(pkgJson.dependencies, newVersion)) {
+    pkgChanged = true
+  }
 
-	if (!pkgChanged) {
-		console.log(chalk.dim(`  ${pkgJson.name}: ${newVersion} (unchanged)`))
-		continue
-	}
+  if (!pkgChanged) {
+    console.log(chalk.dim(`  ${pkgJson.name}: ${newVersion} (unchanged)`))
+    continue
+  }
 
-	writeFileSync(pkgPath, JSON.stringify(pkgJson, null, '    ') + '\n')
-	console.log(
-		chalk.green('✓') +
-			` ${chalk.bold(pkgJson.name)}: ${chalk.dim(oldVersion)} → ${chalk.yellow(newVersion)}`
-	)
-	hasChanges = true
+  writeFileSync(pkgPath, JSON.stringify(pkgJson, null, '    ') + '\n')
+  console.log(
+    chalk.green('✓') +
+      ` ${chalk.bold(pkgJson.name)}: ${chalk.dim(oldVersion)} → ${chalk.yellow(newVersion)}`
+  )
+  hasChanges = true
 }
 
 // Update CDN URLs in documentation and source files
@@ -113,32 +113,32 @@ const CDN_DEMO_CN_URL_NEW = `https://registry.npmmirror.com/page-agent/${newVers
 const filesToUpdateCdn = ['README.md', 'docs/README-zh.md', 'packages/website/src/constants.ts']
 
 for (const relPath of filesToUpdateCdn) {
-	const filePath = join(rootDir, relPath)
-	if (!existsSync(filePath)) continue
+  const filePath = join(rootDir, relPath)
+  if (!existsSync(filePath)) continue
 
-	let content = readFileSync(filePath, 'utf-8')
-	const original = content
+  let content = readFileSync(filePath, 'utf-8')
+  const original = content
 
-	content = content.replaceAll(CDN_DEMO_URL_OLD, CDN_DEMO_URL_NEW)
-	content = content.replaceAll(CDN_DEMO_CN_URL_OLD, CDN_DEMO_CN_URL_NEW)
+  content = content.replaceAll(CDN_DEMO_URL_OLD, CDN_DEMO_URL_NEW)
+  content = content.replaceAll(CDN_DEMO_CN_URL_OLD, CDN_DEMO_CN_URL_NEW)
 
-	if (content !== original) {
-		writeFileSync(filePath, content)
-		console.log(chalk.green('✓') + ` ${chalk.bold(relPath)}: CDN URLs updated`)
-		hasChanges = true
-	}
+  if (content !== original) {
+    writeFileSync(filePath, content)
+    console.log(chalk.green('✓') + ` ${chalk.bold(relPath)}: CDN URLs updated`)
+    hasChanges = true
+  }
 }
 
 console.log(chalk.green.bold(`\n✓ Version synced: ${newVersion}\n`))
 
 // Show git commands hint
 if (hasChanges) {
-	const tagName = `v${newVersion}`
-	console.log(chalk.cyan.bold('📋 Next steps:\n'))
-	console.log(chalk.blueBright(`npm i`))
-	console.log(
-		chalk.blueBright(`git add . && git commit -m "chore(version): bump version to ${newVersion}"`)
-	)
-	console.log(chalk.blueBright(`git tag -a ${tagName} -m "${tagName}"`))
-	console.log(chalk.blueBright(`git push && git push origin ${tagName}\n`))
+  const tagName = `v${newVersion}`
+  console.log(chalk.cyan.bold('📋 Next steps:\n'))
+  console.log(chalk.blueBright(`npm i`))
+  console.log(
+    chalk.blueBright(`git add . && git commit -m "chore(version): bump version to ${newVersion}"`)
+  )
+  console.log(chalk.blueBright(`git tag -a ${tagName} -m "${tagName}"`))
+  console.log(chalk.blueBright(`git push && git push origin ${tagName}\n`))
 }

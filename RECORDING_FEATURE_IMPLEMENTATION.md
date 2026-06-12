@@ -53,14 +53,14 @@
 #### PageAgent 集成 (`packages/page-agent/src/PageAgent.ts`)
 ```typescript
 export class PageAgent extends PageAgentCore {
-	panel: Panel
-	recorder: ActionRecorder
+  panel: Panel
+  recorder: ActionRecorder
 
-	// 新增方法
-	startRecording(): void
-	stopRecording(): RecordedEvent[]
-	exportRecording(format: ExportFormat): string
-	getRecordingStatus(): { isRecording: boolean; eventCount: number }
+  // 新增方法
+  startRecording(): void
+  stopRecording(): RecordedEvent[]
+  exportRecording(format: ExportFormat): string
+  getRecordingStatus(): { isRecording: boolean; eventCount: number }
 }
 ```
 

@@ -6,212 +6,212 @@ import styles from './SimulatorMask.module.css'
 import cursorStyles from './cursor.module.css'
 
 export class SimulatorMask extends EventTarget {
-	shown: boolean = false
-	wrapper = document.createElement('div')
-	motion: Motion | null = null
+  shown: boolean = false
+  wrapper = document.createElement('div')
+  motion: Motion | null = null
 
-	#disposed = false
+  #disposed = false
 
-	#cursor = document.createElement('div')
+  #cursor = document.createElement('div')
 
-	#currentCursorX = 0
-	#currentCursorY = 0
+  #currentCursorX = 0
+  #currentCursorY = 0
 
-	#targetCursorX = 0
-	#targetCursorY = 0
+  #targetCursorX = 0
+  #targetCursorY = 0
 
-	constructor() {
-		super()
+  constructor() {
+    super()
 
-		this.wrapper.id = 'page-agent-runtime_simulator-mask'
-		this.wrapper.className = styles.wrapper
-		this.wrapper.setAttribute('data-browser-use-ignore', 'true')
-		this.wrapper.setAttribute('data-page-agent-ignore', 'true')
+    this.wrapper.id = 'page-agent-runtime_simulator-mask'
+    this.wrapper.className = styles.wrapper
+    this.wrapper.setAttribute('data-browser-use-ignore', 'true')
+    this.wrapper.setAttribute('data-page-agent-ignore', 'true')
 
-		try {
-			const motion = new Motion({
-				mode: isPageDark() ? 'dark' : 'light',
-				styles: { position: 'absolute', inset: '0' },
-			})
-			this.motion = motion
-			this.wrapper.appendChild(motion.element)
-			motion.autoResize(this.wrapper)
-		} catch (e) {
-			console.warn('[SimulatorMask] Motion overlay unavailable:', e)
-		}
+    try {
+      const motion = new Motion({
+        mode: isPageDark() ? 'dark' : 'light',
+        styles: { position: 'absolute', inset: '0' },
+      })
+      this.motion = motion
+      this.wrapper.appendChild(motion.element)
+      motion.autoResize(this.wrapper)
+    } catch (e) {
+      console.warn('[SimulatorMask] Motion overlay unavailable:', e)
+    }
 
-		// Capture all mouse, keyboard, and wheel events
-		this.wrapper.addEventListener('click', (e) => {
-			e.stopPropagation()
-			e.preventDefault()
-		})
-		this.wrapper.addEventListener('mousedown', (e) => {
-			e.stopPropagation()
-			e.preventDefault()
-		})
-		this.wrapper.addEventListener('mouseup', (e) => {
-			e.stopPropagation()
-			e.preventDefault()
-		})
-		this.wrapper.addEventListener('mousemove', (e) => {
-			e.stopPropagation()
-			e.preventDefault()
-		})
-		this.wrapper.addEventListener('wheel', (e) => {
-			e.stopPropagation()
-			e.preventDefault()
-		})
-		this.wrapper.addEventListener('keydown', (e) => {
-			e.stopPropagation()
-			e.preventDefault()
-		})
-		this.wrapper.addEventListener('keyup', (e) => {
-			e.stopPropagation()
-			e.preventDefault()
-		})
+    // Capture all mouse, keyboard, and wheel events
+    this.wrapper.addEventListener('click', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+    })
+    this.wrapper.addEventListener('mousedown', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+    })
+    this.wrapper.addEventListener('mouseup', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+    })
+    this.wrapper.addEventListener('mousemove', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+    })
+    this.wrapper.addEventListener('wheel', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+    })
+    this.wrapper.addEventListener('keydown', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+    })
+    this.wrapper.addEventListener('keyup', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+    })
 
-		// Create AI cursor
-		this.#createCursor()
-		// this.show()
+    // Create AI cursor
+    this.#createCursor()
+    // this.show()
 
-		document.body.appendChild(this.wrapper)
+    document.body.appendChild(this.wrapper)
 
-		this.#moveCursorToTarget()
+    this.#moveCursorToTarget()
 
-		// global events
-		// @note Mask should be isolated from the rest of the code.
-		// Global events are easier to manage and cleanup.
+    // global events
+    // @note Mask should be isolated from the rest of the code.
+    // Global events are easier to manage and cleanup.
 
-		const movePointerToListener = (event: Event) => {
-			const { x, y } = (event as CustomEvent).detail
-			this.setCursorPosition(x, y)
-		}
-		const clickPointerListener = () => {
-			this.triggerClickAnimation()
-		}
-		const enablePassThroughListener = () => {
-			this.wrapper.style.pointerEvents = 'none'
-		}
-		const disablePassThroughListener = () => {
-			this.wrapper.style.pointerEvents = 'auto'
-		}
+    const movePointerToListener = (event: Event) => {
+      const { x, y } = (event as CustomEvent).detail
+      this.setCursorPosition(x, y)
+    }
+    const clickPointerListener = () => {
+      this.triggerClickAnimation()
+    }
+    const enablePassThroughListener = () => {
+      this.wrapper.style.pointerEvents = 'none'
+    }
+    const disablePassThroughListener = () => {
+      this.wrapper.style.pointerEvents = 'auto'
+    }
 
-		window.addEventListener('PageAgent::MovePointerTo', movePointerToListener)
-		window.addEventListener('PageAgent::ClickPointer', clickPointerListener)
-		window.addEventListener('PageAgent::EnablePassThrough', enablePassThroughListener)
-		window.addEventListener('PageAgent::DisablePassThrough', disablePassThroughListener)
+    window.addEventListener('PageAgent::MovePointerTo', movePointerToListener)
+    window.addEventListener('PageAgent::ClickPointer', clickPointerListener)
+    window.addEventListener('PageAgent::EnablePassThrough', enablePassThroughListener)
+    window.addEventListener('PageAgent::DisablePassThrough', disablePassThroughListener)
 
-		this.addEventListener('dispose', () => {
-			window.removeEventListener('PageAgent::MovePointerTo', movePointerToListener)
-			window.removeEventListener('PageAgent::ClickPointer', clickPointerListener)
-			window.removeEventListener('PageAgent::EnablePassThrough', enablePassThroughListener)
-			window.removeEventListener('PageAgent::DisablePassThrough', disablePassThroughListener)
-		})
-	}
+    this.addEventListener('dispose', () => {
+      window.removeEventListener('PageAgent::MovePointerTo', movePointerToListener)
+      window.removeEventListener('PageAgent::ClickPointer', clickPointerListener)
+      window.removeEventListener('PageAgent::EnablePassThrough', enablePassThroughListener)
+      window.removeEventListener('PageAgent::DisablePassThrough', disablePassThroughListener)
+    })
+  }
 
-	#createCursor() {
-		this.#cursor.className = cursorStyles.cursor
+  #createCursor() {
+    this.#cursor.className = cursorStyles.cursor
 
-		// Create ripple effect container
-		const rippleContainer = document.createElement('div')
-		rippleContainer.className = cursorStyles.cursorRipple
-		this.#cursor.appendChild(rippleContainer)
+    // Create ripple effect container
+    const rippleContainer = document.createElement('div')
+    rippleContainer.className = cursorStyles.cursorRipple
+    this.#cursor.appendChild(rippleContainer)
 
-		// Create filling layer
-		const fillingLayer = document.createElement('div')
-		fillingLayer.className = cursorStyles.cursorFilling
-		this.#cursor.appendChild(fillingLayer)
+    // Create filling layer
+    const fillingLayer = document.createElement('div')
+    fillingLayer.className = cursorStyles.cursorFilling
+    this.#cursor.appendChild(fillingLayer)
 
-		// Create border layer
-		const borderLayer = document.createElement('div')
-		borderLayer.className = cursorStyles.cursorBorder
-		this.#cursor.appendChild(borderLayer)
+    // Create border layer
+    const borderLayer = document.createElement('div')
+    borderLayer.className = cursorStyles.cursorBorder
+    this.#cursor.appendChild(borderLayer)
 
-		this.wrapper.appendChild(this.#cursor)
-	}
+    this.wrapper.appendChild(this.#cursor)
+  }
 
-	#moveCursorToTarget() {
-		if (this.#disposed) return
+  #moveCursorToTarget() {
+    if (this.#disposed) return
 
-		const newX = this.#currentCursorX + (this.#targetCursorX - this.#currentCursorX) * 0.2
-		const newY = this.#currentCursorY + (this.#targetCursorY - this.#currentCursorY) * 0.2
+    const newX = this.#currentCursorX + (this.#targetCursorX - this.#currentCursorX) * 0.2
+    const newY = this.#currentCursorY + (this.#targetCursorY - this.#currentCursorY) * 0.2
 
-		const xDistance = Math.abs(newX - this.#targetCursorX)
-		if (xDistance > 0) {
-			if (xDistance < 2) {
-				this.#currentCursorX = this.#targetCursorX
-			} else {
-				this.#currentCursorX = newX
-			}
-			this.#cursor.style.left = `${this.#currentCursorX}px`
-		}
+    const xDistance = Math.abs(newX - this.#targetCursorX)
+    if (xDistance > 0) {
+      if (xDistance < 2) {
+        this.#currentCursorX = this.#targetCursorX
+      } else {
+        this.#currentCursorX = newX
+      }
+      this.#cursor.style.left = `${this.#currentCursorX}px`
+    }
 
-		const yDistance = Math.abs(newY - this.#targetCursorY)
-		if (yDistance > 0) {
-			if (yDistance < 2) {
-				this.#currentCursorY = this.#targetCursorY
-			} else {
-				this.#currentCursorY = newY
-			}
-			this.#cursor.style.top = `${this.#currentCursorY}px`
-		}
+    const yDistance = Math.abs(newY - this.#targetCursorY)
+    if (yDistance > 0) {
+      if (yDistance < 2) {
+        this.#currentCursorY = this.#targetCursorY
+      } else {
+        this.#currentCursorY = newY
+      }
+      this.#cursor.style.top = `${this.#currentCursorY}px`
+    }
 
-		requestAnimationFrame(() => this.#moveCursorToTarget())
-	}
+    requestAnimationFrame(() => this.#moveCursorToTarget())
+  }
 
-	setCursorPosition(x: number, y: number) {
-		if (this.#disposed) return
+  setCursorPosition(x: number, y: number) {
+    if (this.#disposed) return
 
-		this.#targetCursorX = x
-		this.#targetCursorY = y
-	}
+    this.#targetCursorX = x
+    this.#targetCursorY = y
+  }
 
-	triggerClickAnimation() {
-		if (this.#disposed) return
+  triggerClickAnimation() {
+    if (this.#disposed) return
 
-		this.#cursor.classList.remove(cursorStyles.clicking)
-		// Force reflow to restart animation
-		void this.#cursor.offsetHeight
-		this.#cursor.classList.add(cursorStyles.clicking)
-	}
+    this.#cursor.classList.remove(cursorStyles.clicking)
+    // Force reflow to restart animation
+    void this.#cursor.offsetHeight
+    this.#cursor.classList.add(cursorStyles.clicking)
+  }
 
-	show() {
-		if (this.shown || this.#disposed) return
+  show() {
+    if (this.shown || this.#disposed) return
 
-		this.shown = true
-		this.motion?.start()
-		this.motion?.fadeIn()
+    this.shown = true
+    this.motion?.start()
+    this.motion?.fadeIn()
 
-		this.wrapper.classList.add(styles.visible)
+    this.wrapper.classList.add(styles.visible)
 
-		// Initialize cursor position
-		this.#currentCursorX = window.innerWidth / 2
-		this.#currentCursorY = window.innerHeight / 2
-		this.#targetCursorX = this.#currentCursorX
-		this.#targetCursorY = this.#currentCursorY
-		this.#cursor.style.left = `${this.#currentCursorX}px`
-		this.#cursor.style.top = `${this.#currentCursorY}px`
-	}
+    // Initialize cursor position
+    this.#currentCursorX = window.innerWidth / 2
+    this.#currentCursorY = window.innerHeight / 2
+    this.#targetCursorX = this.#currentCursorX
+    this.#targetCursorY = this.#currentCursorY
+    this.#cursor.style.left = `${this.#currentCursorX}px`
+    this.#cursor.style.top = `${this.#currentCursorY}px`
+  }
 
-	hide() {
-		if (!this.shown || this.#disposed) return
+  hide() {
+    if (!this.shown || this.#disposed) return
 
-		this.shown = false
-		this.motion?.fadeOut()
-		this.motion?.pause()
+    this.shown = false
+    this.motion?.fadeOut()
+    this.motion?.pause()
 
-		this.#cursor.classList.remove(cursorStyles.clicking)
+    this.#cursor.classList.remove(cursorStyles.clicking)
 
-		setTimeout(() => {
-			this.wrapper.classList.remove(styles.visible)
-		}, 800) // Match the animation duration
-	}
+    setTimeout(() => {
+      this.wrapper.classList.remove(styles.visible)
+    }, 800) // Match the animation duration
+  }
 
-	dispose() {
-		this.#disposed = true
-		console.log('dispose SimulatorMask')
-		this.motion?.dispose()
-		this.wrapper.remove()
-		this.dispatchEvent(new Event('dispose'))
-	}
+  dispose() {
+    this.#disposed = true
+    console.log('dispose SimulatorMask')
+    this.motion?.dispose()
+    this.wrapper.remove()
+    this.dispatchEvent(new Event('dispose'))
+  }
 }

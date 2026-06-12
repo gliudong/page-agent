@@ -26,20 +26,20 @@ execSync('npm run cleanup', { cwd: rootDir, stdio: 'inherit' })
 // Step 2: build all in parallel
 console.log(chalk.bgBlue.white.bold(' ▸ build '))
 const tasks = rootPkg.workspaces
-	.map((ws) => {
-		const dir = join(rootDir, ws)
-		const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf-8'))
-		return pkg.scripts?.build ? { label: pkg.name, command: 'npm run build', cwd: dir } : null
-	})
-	.filter(Boolean)
+  .map((ws) => {
+    const dir = join(rootDir, ws)
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf-8'))
+    return pkg.scripts?.build ? { label: pkg.name, command: 'npm run build', cwd: dir } : null
+  })
+  .filter(Boolean)
 
 tasks.push(
-	{
-		label: '@page-agent/website',
-		command: 'npm run build:website',
-		cwd: join(rootDir, 'packages/website'),
-	},
-	{ label: '@page-agent/ext', command: 'npm run zip', cwd: join(rootDir, 'packages/extension') }
+  {
+    label: '@page-agent/website',
+    command: 'npm run build:website',
+    cwd: join(rootDir, 'packages/website'),
+  },
+  { label: '@page-agent/ext', command: 'npm run zip', cwd: join(rootDir, 'packages/extension') }
 )
 
 await parallelTask(tasks, { timeoutMs: 120_000 })

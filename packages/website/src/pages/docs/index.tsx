@@ -23,108 +23,108 @@ import QuickStart from './introduction/quick-start/page'
 import Troubleshooting from './introduction/troubleshooting/page'
 
 function DocsPage({ children }: { children: React.ReactNode }) {
-	return (
-		<DocsLayout>
-			<Suspense>{children}</Suspense>
-		</DocsLayout>
-	)
+  return (
+    <DocsLayout>
+      <Suspense>{children}</Suspense>
+    </DocsLayout>
+  )
 }
 
 export default function DocsRouter() {
-	return (
-		<Switch>
-			{/* Introduction */}
-			<Route path="/introduction/overview">
-				<DocsPage>
-					<Overview />
-				</DocsPage>
-			</Route>
-			<Route path="/introduction/quick-start">
-				<DocsPage>
-					<QuickStart />
-				</DocsPage>
-			</Route>
-			<Route path="/introduction/limitations">
-				<DocsPage>
-					<Limitations />
-				</DocsPage>
-			</Route>
-			<Route path="/introduction/troubleshooting">
-				<DocsPage>
-					<Troubleshooting />
-				</DocsPage>
-			</Route>
+  return (
+    <Switch>
+      {/* Introduction */}
+      <Route path="/introduction/overview">
+        <DocsPage>
+          <Overview />
+        </DocsPage>
+      </Route>
+      <Route path="/introduction/quick-start">
+        <DocsPage>
+          <QuickStart />
+        </DocsPage>
+      </Route>
+      <Route path="/introduction/limitations">
+        <DocsPage>
+          <Limitations />
+        </DocsPage>
+      </Route>
+      <Route path="/introduction/troubleshooting">
+        <DocsPage>
+          <Troubleshooting />
+        </DocsPage>
+      </Route>
 
-			{/* Features */}
-			<Route path="/features/custom-tools">
-				<DocsPage>
-					<CustomTools />
-				</DocsPage>
-			</Route>
-			<Route path="/features/data-masking">
-				<DocsPage>
-					<DataMasking />
-				</DocsPage>
-			</Route>
-			<Route path="/features/custom-instructions">
-				<DocsPage>
-					<Instructions />
-				</DocsPage>
-			</Route>
-			<Route path="/features/models">
-				<DocsPage>
-					<Models />
-				</DocsPage>
-			</Route>
-			<Route path="/features/chrome-extension">
-				<DocsPage>
-					<ChromeExtension />
-				</DocsPage>
-			</Route>
-			<Route path="/features/mcp-server">
-				<DocsPage>
-					<McpServerPage />
-				</DocsPage>
-			</Route>
-			<Route path="/features/third-party-agent">
-				<DocsPage>
-					<ThirdPartyAgent />
-				</DocsPage>
-			</Route>
+      {/* Features */}
+      <Route path="/features/custom-tools">
+        <DocsPage>
+          <CustomTools />
+        </DocsPage>
+      </Route>
+      <Route path="/features/data-masking">
+        <DocsPage>
+          <DataMasking />
+        </DocsPage>
+      </Route>
+      <Route path="/features/custom-instructions">
+        <DocsPage>
+          <Instructions />
+        </DocsPage>
+      </Route>
+      <Route path="/features/models">
+        <DocsPage>
+          <Models />
+        </DocsPage>
+      </Route>
+      <Route path="/features/chrome-extension">
+        <DocsPage>
+          <ChromeExtension />
+        </DocsPage>
+      </Route>
+      <Route path="/features/mcp-server">
+        <DocsPage>
+          <McpServerPage />
+        </DocsPage>
+      </Route>
+      <Route path="/features/third-party-agent">
+        <DocsPage>
+          <ThirdPartyAgent />
+        </DocsPage>
+      </Route>
 
-			{/* Advanced */}
-			<Route path="/advanced/page-agent">
-				<DocsPage>
-					<PageAgentDocs />
-				</DocsPage>
-			</Route>
-			<Route path="/advanced/page-agent-core">
-				<DocsPage>
-					<PageAgentCoreDocs />
-				</DocsPage>
-			</Route>
-			<Route path="/advanced/page-controller">
-				<DocsPage>
-					<PageControllerDocs />
-				</DocsPage>
-			</Route>
-			<Route path="/advanced/custom-ui">
-				<DocsPage>
-					<CustomUIDocs />
-				</DocsPage>
-			</Route>
-			<Route path="/advanced/security-permissions">
-				<DocsPage>
-					<SecurityPermissions />
-				</DocsPage>
-			</Route>
+      {/* Advanced */}
+      <Route path="/advanced/page-agent">
+        <DocsPage>
+          <PageAgentDocs />
+        </DocsPage>
+      </Route>
+      <Route path="/advanced/page-agent-core">
+        <DocsPage>
+          <PageAgentCoreDocs />
+        </DocsPage>
+      </Route>
+      <Route path="/advanced/page-controller">
+        <DocsPage>
+          <PageControllerDocs />
+        </DocsPage>
+      </Route>
+      <Route path="/advanced/custom-ui">
+        <DocsPage>
+          <CustomUIDocs />
+        </DocsPage>
+      </Route>
+      <Route path="/advanced/security-permissions">
+        <DocsPage>
+          <SecurityPermissions />
+        </DocsPage>
+      </Route>
 
-			{/* Default redirect or 404 */}
-			<Route path="/docs">
-				<DocsPage>
-					<Overview />
-				</DocsPage>
-			</Route>
-		</Switch>
-	)
+      {/* Default redirect or 404 */}
+      <Route path="/docs">
+        <DocsPage>
+          <Overview />
+        </DocsPage>
+      </Route>
+    </Switch>
+  )
 }

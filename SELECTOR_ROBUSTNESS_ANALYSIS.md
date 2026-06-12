@@ -367,7 +367,7 @@ static toPlaywright(data: RecordingData): string {
   lines.push("import { test, expect } from '@playwright/test'")
   lines.push('')
   lines.push("test('user recording', async ({ page }) => {")
-  lines.push(`	await page.goto('${data.session.url}')`)
+  lines.push(`  await page.goto('${data.session.url}')`)
   lines.push('')
 
   for (const event of data.events) {
@@ -376,12 +376,12 @@ static toPlaywright(data: RecordingData): string {
 
       // 如果有多个策略，生成带 fallback 的代码
       if (strategies.length > 1) {
-        lines.push(`	// 多策略选择器：按优先级尝试`)
-        lines.push(`	await page.click(`)
-        lines.push(`		${strategies.map(s => `'${s.selector}'`).join(' ||\n\t\t')}`)
-        lines.push(`	)`)
+        lines.push(`  // 多策略选择器：按优先级尝试`)
+        lines.push(`  await page.click(`)
+        lines.push(`    ${strategies.map(s => `'${s.selector}'`).join(' ||\n\t\t')}`)
+        lines.push(`  )`)
       } else {
-        lines.push(`	await page.click('${strategies[0]?.selector}')`)
+        lines.push(`  await page.click('${strategies[0]?.selector}')`)
       }
       lines.push('')
     }

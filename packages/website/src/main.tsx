@@ -9,14 +9,14 @@ import './index.css'
 // Redirect legacy hash routes (e.g. /#/docs/foo) to clean paths
 const { hash } = window.location
 if (hash.length > 1 && hash.includes('/')) {
-	const path = hash.replace(/^#\/?/, '/')
-	history.replaceState(null, '', '/page-agent' + path)
+  const path = hash.replace(/^#\/?/, '/')
+  history.replaceState(null, '', '/page-agent' + path)
 }
 
 createRoot(document.getElementById('root')!).render(
-	<LanguageProvider>
-		<Router base="/page-agent">
-			<PagesRouter />
-		</Router>
-	</LanguageProvider>
+  <LanguageProvider>
+    <Router base="/page-agent">
+      <PagesRouter />
+    </Router>
+  </LanguageProvider>
 )

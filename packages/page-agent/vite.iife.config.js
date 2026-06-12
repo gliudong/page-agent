@@ -15,48 +15,48 @@ dotenvConfig({ path: resolve(__dirname, '../../.env'), quiet: true })
 // - no external
 // - no d.ts. dts does not work with monorepo aliasing
 export default defineConfig(() => ({
-	plugins: [
-		cssInjectedByJsPlugin({ relativeCSSInjection: true }),
-		// analyzer()
-	],
-	publicDir: false,
-	esbuild: {
-		keepNames: true,
-	},
-	resolve: {
-		alias: {
-			'@page-agent/page-controller': resolve(__dirname, '../page-controller/src/PageController.ts'),
-			'@page-agent/recorder': resolve(__dirname, '../recorder/src/index.ts'),
-			'@page-agent/llms': resolve(__dirname, '../llms/src/index.ts'),
-			'@page-agent/core': resolve(__dirname, '../core/src/PageAgentCore.ts'),
-			'@page-agent/ui': resolve(__dirname, '../ui/src/index.ts'),
-		},
-	},
-	build: {
-		lib: {
-			entry: resolve(__dirname, 'src/demo.ts'),
-			name: 'PageAgent',
-			fileName: () => `page-agent.demo.js`,
-			formats: ['iife'],
-		},
-		outDir: resolve(__dirname, 'dist', 'iife'),
-		cssCodeSplit: true,
-		minify: false, // Keep code unminified for better debugging experience
-		sourcemap: true, // Generate source maps for browser DevTools debugging
-		rollupOptions: {
-			// output: {
-			// 	// force use .js as extension
-			// 	entryFileNames: 'page-agent.js',
-			// },
-			onwarn: function (message, handler) {
-				if (message.code === 'EVAL') return
-				handler(message)
-			},
-		},
-	},
-	define: {
-		'import.meta.env.LLM_MODEL_NAME': JSON.stringify(process.env.LLM_MODEL_NAME),
-		'import.meta.env.LLM_API_KEY': JSON.stringify(process.env.LLM_API_KEY),
-		'import.meta.env.LLM_BASE_URL': JSON.stringify(process.env.LLM_BASE_URL),
-	},
+  plugins: [
+    cssInjectedByJsPlugin({ relativeCSSInjection: true }),
+    // analyzer()
+  ],
+  publicDir: false,
+  esbuild: {
+    keepNames: true,
+  },
+  resolve: {
+    alias: {
+      '@page-agent/page-controller': resolve(__dirname, '../page-controller/src/PageController.ts'),
+      '@page-agent/recorder': resolve(__dirname, '../recorder/src/index.ts'),
+      '@page-agent/llms': resolve(__dirname, '../llms/src/index.ts'),
+      '@page-agent/core': resolve(__dirname, '../core/src/PageAgentCore.ts'),
+      '@page-agent/ui': resolve(__dirname, '../ui/src/index.ts'),
+    },
+  },
+  build: {
+    lib: {
+      entry: resolve(__dirname, 'src/demo.ts'),
+      name: 'PageAgent',
+      fileName: () => `page-agent.demo.js`,
+      formats: ['iife'],
+    },
+    outDir: resolve(__dirname, 'dist', 'iife'),
+    cssCodeSplit: true,
+    minify: false, // Keep code unminified for better debugging experience
+    sourcemap: true, // Generate source maps for browser DevTools debugging
+    rollupOptions: {
+      // output: {
+      //   // force use .js as extension
+      //   entryFileNames: 'page-agent.js',
+      // },
+      onwarn: function (message, handler) {
+        if (message.code === 'EVAL') return
+        handler(message)
+      },
+    },
+  },
+  define: {
+    'import.meta.env.LLM_MODEL_NAME': JSON.stringify(process.env.LLM_MODEL_NAME),
+    'import.meta.env.LLM_API_KEY': JSON.stringify(process.env.LLM_API_KEY),
+    'import.meta.env.LLM_BASE_URL': JSON.stringify(process.env.LLM_BASE_URL),
+  },
 }))

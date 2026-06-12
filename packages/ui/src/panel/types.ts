@@ -10,11 +10,11 @@
  * Events dispatched: CustomEvent<AgentActivity>
  */
 export type AgentActivity =
-	| { type: 'thinking' }
-	| { type: 'executing'; tool: string; input: unknown }
-	| { type: 'executed'; tool: string; input: unknown; output: string; duration: number }
-	| { type: 'retrying'; attempt: number; maxAttempts: number }
-	| { type: 'error'; message: string }
+  | { type: 'thinking' }
+  | { type: 'executing'; tool: string; input: unknown }
+  | { type: 'executed'; tool: string; input: unknown; output: string; duration: number }
+  | { type: 'retrying'; attempt: number; maxAttempts: number }
+  | { type: 'error'; message: string }
 
 /**
  * Minimal interface that Panel expects from an agent.
@@ -28,49 +28,49 @@ export type AgentActivity =
  * - 'dispose': Agent is being disposed
  */
 export interface PanelAgentAdapter extends EventTarget {
-	/** Current agent status */
-	readonly status: 'idle' | 'running' | 'completed' | 'error'
+  /** Current agent status */
+  readonly status: 'idle' | 'running' | 'completed' | 'error'
 
-	/** History of agent events */
-	readonly history: readonly {
-		type: 'step' | 'observation' | 'user_takeover' | 'retry' | 'error'
-		stepIndex?: number
-		/** For 'step' type */
-		reflection?: {
-			evaluation_previous_goal?: string
-			memory?: string
-			next_goal?: string
-		}
-		/** For 'step' type */
-		action?: {
-			name: string
-			input: unknown
-			output: string
-		}
-		/** For 'observation' type */
-		content?: string
-		/** For 'retry' type */
-		attempt?: number
-		maxAttempts?: number
-		/** For 'retry' and 'error' types */
-		message?: string
-	}[]
+  /** History of agent events */
+  readonly history: readonly {
+    type: 'step' | 'observation' | 'user_takeover' | 'retry' | 'error'
+    stepIndex?: number
+    /** For 'step' type */
+    reflection?: {
+      evaluation_previous_goal?: string
+      memory?: string
+      next_goal?: string
+    }
+    /** For 'step' type */
+    action?: {
+      name: string
+      input: unknown
+      output: string
+    }
+    /** For 'observation' type */
+    content?: string
+    /** For 'retry' type */
+    attempt?: number
+    maxAttempts?: number
+    /** For 'retry' and 'error' types */
+    message?: string
+  }[]
 
-	/** Current task being executed */
-	readonly task: string
+  /** Current task being executed */
+  readonly task: string
 
-	/**
-	 * Callback for when agent needs user input.
-	 * Panel will set this to handle user questions via its UI.
-	 */
-	onAskUser?: (question: string) => Promise<string>
+  /**
+   * Callback for when agent needs user input.
+   * Panel will set this to handle user questions via its UI.
+   */
+  onAskUser?: (question: string) => Promise<string>
 
-	/** Execute a task */
-	execute(task: string): Promise<unknown>
+  /** Execute a task */
+  execute(task: string): Promise<unknown>
 
-	/** Stop the current task (agent remains reusable) */
-	stop(): void
+  /** Stop the current task (agent remains reusable) */
+  stop(): void
 
-	/** Dispose the agent (terminal, cannot be reused) */
-	dispose(): void
+  /** Dispose the agent (terminal, cannot be reused) */
+  dispose(): void
 }
