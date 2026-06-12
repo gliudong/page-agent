@@ -45,7 +45,9 @@ export class RecordingPanel extends Panel {
   #testModeButton?: HTMLElement
   #testContainer?: HTMLElement
   #dslEditor?: HTMLTextAreaElement
-  // #runButton?: HTMLButtonElement
+  #runButton?: HTMLButtonElement
+  #resultStatus?: HTMLSpanElement
+  #runButtonState: 'default' | 'loading' | 'success' | 'error' = 'default'
   #isTestMode = true
 
   // Settings button
@@ -255,10 +257,9 @@ export class RecordingPanel extends Panel {
 
     this.#dslEditor = document.createElement('textarea')
     this.#dslEditor.setAttribute('data-page-agent-ignore', 'true')
+    this.#dslEditor.className = styles.dslEditor
     this.#dslEditor.placeholder =
       'web:\n  url: https://example.com\ntasks:\n  - name: My test\n    flow:\n      - ai: do something\n      - aiAssert: result should be X'
-    this.#dslEditor.style.cssText =
-      'width: 100%; min-height: 180px; background: rgba(15,15,15,0.85); color: #f5f5f5; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 12px; font-family: "SF Mono", "Monaco", "Menlo", "Consolas", monospace; font-size: 13px; line-height: 1.6; resize: vertical; box-sizing: border-box;'
     container.appendChild(this.#dslEditor)
 
     // Add placeholder styling for better readability
@@ -272,10 +273,16 @@ export class RecordingPanel extends Panel {
 
     // Buttons
     const btnRow = document.createElement('div')
-    btnRow.style.cssText = 'display: flex; gap: 6px;'
-    btnRow.appendChild(this.#createTestBtn('Run', () => this.#handleTestRun()))
-    btnRow.appendChild(this.#createTestBtn('Save', () => this.#handleTestSave()))
-    btnRow.appendChild(this.#createTestBtn('Export', () => this.#handleTestExport()))
+    btnRow.style.cssText = 'display: flex; gap: 8px; align-items: center; min-height: 32px;'
+    btnRow.appendChild(this.#createRunButton())
+    btnRow.appendChild(this.#createTestBtn('Save', () => this.#handleTestSave(), 'secondary'))
+    btnRow.appendChild(this.#createTestBtn('Export', () => this.#handleTestExport(), 'secondary'))
+
+    // Result status indicator
+    this.#resultStatus = document.createElement('span')
+    this.#resultStatus.className = styles.resultStatus
+    btnRow.appendChild(this.#resultStatus)
+
     container.appendChild(btnRow)
 
     this.#testContainer = container
@@ -297,18 +304,90 @@ export class RecordingPanel extends Panel {
     if (inputSection) inputSection.style.display = ''
   }
 
-  #createTestBtn(text: string, onClick: () => void): HTMLButtonElement {
+  #createRunButton(): HTMLButtonElement {
     const btn = document.createElement('button')
     btn.setAttribute('data-page-agent-ignore', 'true')
-    btn.textContent = text
-    btn.style.cssText =
-      'padding: 4px 12px; background: rgba(59,130,246,0.7); color: white; border: none; border-radius: 4px; font-size: 11px; cursor: pointer;'
-    btn.addEventListener('mouseenter', () => {
-      btn.style.background = 'rgba(59,130,246,1)'
+    btn.className = `${styles.testButton} ${styles.testButtonPrimary}`
+    btn.innerHTML = '<span style="font-size:12px;line-height:1">\u25b6</span><span> Run</span>'
+    btn.title = 'Run (\u6267\u884c\u6d4b\u8bd5)'
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      this.#handleTestRun()
     })
-    btn.addEventListener('mouseleave', () => {
-      btn.style.background = 'rgba(59,130,246,0.7)'
-    })
+    this.#runButton = btn
+    return btn
+  }
+
+  #setRunButtonState(state: 'default' | 'loading' | 'success' | 'error'): void {
+    if (!this.#runButton || !this.#resultStatus) return
+
+    // Remove all state classes
+    this.#runButton.classList.remove(
+      styles.testButtonLoading,
+      styles.testButtonSuccess,
+      styles.testButtonError
+    )
+
+    this.#runButtonState = state
+
+    switch (state) {
+      case 'default':
+        this.#runButton.disabled = false
+        this.#runButton.innerHTML =
+          '<span style="font-size:12px;line-height:1">\u25b6</span><span> Run</span>'
+        this.#runButton.title = 'Run (\u6267\u884c\u6d4b\u8bd5)'
+        this.#resultStatus.className = styles.resultStatus
+        this.#resultStatus.textContent = ''
+        break
+
+      case 'loading':
+        this.#runButton.disabled = true
+        this.#runButton.classList.add(styles.testButtonLoading)
+        this.#runButton.innerHTML =
+          '<span style="font-size:12px;line-height:1">\u25c9</span><span> Running\u2026</span>'
+        this.#runButton.title = 'Running\u2026'
+        this.#resultStatus.className = `${styles.resultStatus} ${styles.resultStatusRunning}`
+        this.#resultStatus.innerHTML = '<span style="font-size:11px">\u25c9</span> Running\u2026'
+        break
+
+      case 'success':
+        this.#runButton.disabled = true
+        this.#runButton.classList.add(styles.testButtonSuccess)
+        this.#runButton.innerHTML =
+          '<span style="font-size:12px;line-height:1;font-weight:700">\u2713</span><span> Done</span>'
+        this.#runButton.title = 'Success'
+        this.#resultStatus.className = `${styles.resultStatus} ${styles.resultStatusSuccess}`
+        this.#resultStatus.innerHTML = '<span style="font-size:11px">\u2713</span> All tasks passed'
+        break
+
+      case 'error':
+        this.#runButton.disabled = true
+        this.#runButton.classList.add(styles.testButtonError)
+        this.#runButton.innerHTML =
+          '<span style="font-size:12px;line-height:1;font-weight:700">\u2715</span><span> Failed</span>'
+        this.#runButton.title = 'Failed'
+        this.#resultStatus.className = `${styles.resultStatus} ${styles.resultStatusError}`
+        this.#resultStatus.innerHTML = '<span style="font-size:11px">\u2715</span> Task failed'
+        break
+    }
+  }
+
+  #createTestBtn(
+    text: string,
+    onClick: () => void,
+    variant: 'primary' | 'secondary' = 'secondary'
+  ): HTMLButtonElement {
+    const btn = document.createElement('button')
+    btn.setAttribute('data-page-agent-ignore', 'true')
+
+    if (variant === 'secondary') {
+      btn.className = `${styles.testButton} ${styles.testButtonSecondary}`
+      btn.textContent = text
+    } else {
+      btn.className = `${styles.testButton} ${styles.testButtonPrimary}`
+      btn.textContent = text
+    }
+
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
       onClick()
@@ -317,21 +396,38 @@ export class RecordingPanel extends Panel {
   }
 
   async #handleTestRun(): Promise<void> {
-    if (!this.#dslEditor || !this.#config.onRunTest) return
+    if (!this.#dslEditor || !this.#config.onRunTest || !this.#runButton) return
+    if (this.#runButtonState !== 'default') return
     const dsl = this.#dslEditor.value.trim()
     if (!dsl) return
 
     const parsed = parseTestSpec(dsl)
     if (!parsed.success) {
       console.error('Parse error:', parsed.errors)
+      this.#setRunButtonState('error')
+      if (this.#resultStatus) {
+        this.#resultStatus.textContent = '\u2715 YAML parse error'
+      }
       return
     }
 
+    this.#setRunButtonState('loading')
+
     try {
       await this.#config.onRunTest(dsl)
+      this.#setRunButtonState('success')
     } catch (error) {
       console.error('Test failed:', error)
+      this.#setRunButtonState('error')
+      if (this.#resultStatus) {
+        this.#resultStatus.textContent = `\u2715 ${error instanceof Error ? error.message : 'Test failed'}`
+      }
     }
+
+    // Auto-reset after 2 seconds
+    setTimeout(() => {
+      this.#setRunButtonState('default')
+    }, 2000)
   }
 
   #handleTestSave(): void {
@@ -345,6 +441,17 @@ export class RecordingPanel extends Panel {
     saved.push({ name, dsl })
     localStorage.setItem('page-agent-test-specs', JSON.stringify(saved))
     console.log('Saved:', name)
+    // Brief visual feedback on save
+    if (this.#resultStatus) {
+      this.#resultStatus.className = `${styles.resultStatus} ${styles.resultStatusSuccess}`
+      this.#resultStatus.innerHTML = '<span style="font-size:11px">\u2713</span> Saved'
+      setTimeout(() => {
+        if (this.#resultStatus) {
+          this.#resultStatus.className = styles.resultStatus
+          this.#resultStatus.textContent = ''
+        }
+      }, 1500)
+    }
   }
 
   #handleTestExport(): void {

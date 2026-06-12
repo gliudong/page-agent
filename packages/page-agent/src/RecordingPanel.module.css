@@ -823,63 +823,42 @@
   gap: 6px;
 }
 
-.testButton-primary {
+.testButtonPrimary {
   background: var(--color-primary);
   color: var(--color-text-inverse);
 }
 
-.testButton-primary:hover:not(:disabled) {
+.testButtonPrimary:hover:not(:disabled) {
   background: var(--color-primary-hover);
   transform: translateY(-0.5px);
 }
 
-.testButton-primary:active:not(:disabled) {
+.testButtonPrimary:active:not(:disabled) {
   background: var(--color-primary-pressed);
   transform: translateY(0);
 }
 
-.testButton-primary:disabled {
+.testButtonPrimary:disabled {
   background: rgba(56, 139, 253, 0.3);
   color: rgba(13, 17, 23, 0.5);
   cursor: not-allowed;
 }
 
-/* Loading state */
-.testButton-primary.is-loading {
+/* Loading state — standalone class for CSS module export */
+.testButtonLoading {
   background: var(--color-primary);
   cursor: wait;
 }
 
-.testButton-primary.is-loading .testButtonText {
-  visibility: hidden;
-}
-
-.testButton-primary.is-loading::after {
-  content: '';
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border: 2px solid transparent;
-  border-top-color: var(--color-text-inverse);
-  border-radius: 50%;
-  animation: testBtnSpinner 0.6s linear infinite;
-}
-
-@keyframes testBtnSpinner {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Success state */
-.testButton-primary.is-success {
+/* Success state — standalone class for CSS module export */
+.testButtonSuccess {
   background: var(--color-success);
   transition: background 0.3s ease;
   cursor: default;
 }
 
-/* Error state */
-.testButton-primary.is-error {
+/* Error state — standalone class for CSS module export */
+.testButtonError {
   background: var(--color-danger);
   color: white;
   animation: testBtnShake 0.3s ease;
@@ -906,7 +885,7 @@
 }
 
 /* Secondary Button (Save/Export) */
-.testButton-secondary {
+.testButtonSecondary {
   background: transparent;
   color: var(--color-text-primary);
   border: 1px solid var(--color-border-default);
@@ -914,13 +893,13 @@
   font-weight: 500;
 }
 
-.testButton-secondary:hover {
+.testButtonSecondary:hover {
   background: rgba(255, 255, 255, 0.05);
   border-color: var(--color-border-emphasis);
   color: var(--color-text-primary);
 }
 
-.testButton-secondary:active {
+.testButtonSecondary:active {
   background: rgba(255, 255, 255, 0.08);
   border-color: var(--color-border-emphasis);
   color: var(--color-text-primary);
@@ -950,4 +929,33 @@
 
 .dslEditor::placeholder {
   color: var(--color-text-secondary);
+}
+
+/* ========== Result Status Indicator ========== */
+.resultStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-family: var(--font-sans, 'Inter', -apple-system, sans-serif);
+  color: var(--color-text-tertiary, #6e7681);
+  margin-left: auto;
+  min-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+  transition: color 0.2s ease;
+}
+
+.resultStatusRunning {
+  color: var(--color-warning, #d29922);
+}
+
+.resultStatusSuccess {
+  color: var(--color-success, #3fb950);
+}
+
+.resultStatusError {
+  color: var(--color-danger, #f85149);
 }
