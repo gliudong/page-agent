@@ -152,7 +152,7 @@ export class ReplayPanel {
       case 'play':
         this.#replayEngine.resume()
         break
-        this.#isPaused = true
+      case 'pause':
         this.#replayEngine.pause()
         break
       case 'stop':

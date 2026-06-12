@@ -199,7 +199,7 @@ export class ReplayReport {
    * Setup action button handlers
    */
   #setupActionHandlers(actions: HTMLElement): void {
-    const closeBtn = actions.querySelector('[data-action="close"]')!
+    const closeBtn = actions.querySelector('[data-action="close"]')! as HTMLElement
     closeBtn.onclick = () => {
       actions.closest(`.${styles.exportOverlay}`)?.remove()
     }
