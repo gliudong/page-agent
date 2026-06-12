@@ -275,8 +275,8 @@ export class RecordingPanel extends Panel {
     const btnRow = document.createElement('div')
     btnRow.style.cssText = 'display: flex; gap: 8px; align-items: center; min-height: 32px;'
     btnRow.appendChild(this.#createRunButton())
-    btnRow.appendChild(this.#createTestBtn('Save', () => this.#handleTestSave(), 'secondary'))
-    btnRow.appendChild(this.#createTestBtn('Export', () => this.#handleTestExport(), 'secondary'))
+    // btnRow.appendChild(this.#createTestBtn('Save', () => this.#handleTestSave(), 'secondary'))
+    // btnRow.appendChild(this.#createTestBtn('Export', () => this.#handleTestExport(), 'secondary'))
 
     // Result status indicator
     this.#resultStatus = document.createElement('span')
@@ -372,28 +372,28 @@ export class RecordingPanel extends Panel {
     }
   }
 
-  #createTestBtn(
-    text: string,
-    onClick: () => void,
-    variant: 'primary' | 'secondary' = 'secondary'
-  ): HTMLButtonElement {
-    const btn = document.createElement('button')
-    btn.setAttribute('data-page-agent-ignore', 'true')
+  // #createTestBtn(
+  //   text: string,
+  //   onClick: () => void,
+  //   variant: 'primary' | 'secondary' = 'secondary'
+  // ): HTMLButtonElement {
+  //   const btn = document.createElement('button')
+  //   btn.setAttribute('data-page-agent-ignore', 'true')
 
-    if (variant === 'secondary') {
-      btn.className = `${styles.testButton} ${styles.testButtonSecondary}`
-      btn.textContent = text
-    } else {
-      btn.className = `${styles.testButton} ${styles.testButtonPrimary}`
-      btn.textContent = text
-    }
+  //   if (variant === 'secondary') {
+  //     btn.className = `${styles.testButton} ${styles.testButtonSecondary}`
+  //     btn.textContent = text
+  //   } else {
+  //     btn.className = `${styles.testButton} ${styles.testButtonPrimary}`
+  //     btn.textContent = text
+  //   }
 
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation()
-      onClick()
-    })
-    return btn
-  }
+  //   btn.addEventListener('click', (e) => {
+  //     e.stopPropagation()
+  //     onClick()
+  //   })
+  //   return btn
+  // }
 
   async #handleTestRun(): Promise<void> {
     if (!this.#dslEditor || !this.#config.onRunTest || !this.#runButton) return
@@ -430,33 +430,33 @@ export class RecordingPanel extends Panel {
     }, 2000)
   }
 
-  #handleTestSave(): void {
-    if (!this.#dslEditor) return
-    const dsl = this.#dslEditor.value.trim()
-    if (!dsl) return
-    const parsed = parseTestSpec(dsl)
-    if (!parsed.success || !parsed.spec) return
-    const name = parsed.spec.tasks.map((t) => t.name).join(' / ') || 'Untitled'
-    const saved = JSON.parse(localStorage.getItem('page-agent-test-specs') || '[]')
-    saved.push({ name, dsl })
-    localStorage.setItem('page-agent-test-specs', JSON.stringify(saved))
-    console.log('Saved:', name)
-    // Brief visual feedback on save
-    if (this.#resultStatus) {
-      this.#resultStatus.className = `${styles.resultStatus} ${styles.resultStatusSuccess}`
-      this.#resultStatus.innerHTML = '<span style="font-size:11px">\u2713</span> Saved'
-      setTimeout(() => {
-        if (this.#resultStatus) {
-          this.#resultStatus.className = styles.resultStatus
-          this.#resultStatus.textContent = ''
-        }
-      }, 1500)
-    }
-  }
+  // #handleTestSave(): void {
+  //   if (!this.#dslEditor) return
+  //   const dsl = this.#dslEditor.value.trim()
+  //   if (!dsl) return
+  //   const parsed = parseTestSpec(dsl)
+  //   if (!parsed.success || !parsed.spec) return
+  //   const name = parsed.spec.tasks.map((t) => t.name).join(' / ') || 'Untitled'
+  //   const saved = JSON.parse(localStorage.getItem('page-agent-test-specs') || '[]')
+  //   saved.push({ name, dsl })
+  //   localStorage.setItem('page-agent-test-specs', JSON.stringify(saved))
+  //   console.log('Saved:', name)
+  //   // Brief visual feedback on save
+  //   if (this.#resultStatus) {
+  //     this.#resultStatus.className = `${styles.resultStatus} ${styles.resultStatusSuccess}`
+  //     this.#resultStatus.innerHTML = '<span style="font-size:11px">\u2713</span> Saved'
+  //     setTimeout(() => {
+  //       if (this.#resultStatus) {
+  //         this.#resultStatus.className = styles.resultStatus
+  //         this.#resultStatus.textContent = ''
+  //       }
+  //     }, 1500)
+  //   }
+  // }
 
-  #handleTestExport(): void {
-    console.log('Export functionality disabled: test result display removed')
-  }
+  // #handleTestExport(): void {
+  //   console.log('Export functionality disabled: test result display removed')
+  // }
 
   #updateRecordingUI(isRecording: boolean): void {
     if (!this.#recordingButton) return
