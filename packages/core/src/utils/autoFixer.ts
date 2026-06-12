@@ -19,6 +19,11 @@ const log = console.log.bind(console, chalk.yellow('[autoFixer]'))
  * - etc.
  */
 export function normalizeResponse(response: any, tools?: Map<string, PageAgentTool>): any {
+  console.log('[TRACE] ========== LLM Response (Raw) ==========')
+  console.log('[TRACE] Full response:', JSON.stringify(response, null, 2))
+  console.log('[TRACE] ========================================')
+
+  console.log('[TRACE] normalizeResponse called')
   let resolvedArguments: any
 
   const choice = (response as { choices?: Choice[] }).choices?.[0]
@@ -32,6 +37,13 @@ export function normalizeResponse(response: any, tools?: Map<string, PageAgentTo
   // fix level and location of arguments
 
   if (toolCall?.function?.arguments) {
+    console.log('[TRACE] toolCall.function.arguments type:', typeof toolCall.function.arguments)
+    console.log(
+      '[TRACE] toolCall.function.arguments (first 200 chars):',
+      typeof toolCall.function.arguments === 'string'
+        ? toolCall.function.arguments.substring(0, 200)
+        : JSON.stringify(toolCall.function.arguments).substring(0, 200)
+    )
     resolvedArguments = safeJsonParse(toolCall.function.arguments)
 
     // case: sometimes the model only returns the action level
@@ -79,10 +91,70 @@ export function normalizeResponse(response: any, tools?: Map<string, PageAgentTo
     }
   }
 
-  // fix double stringified arguments
-  resolvedArguments = safeJsonParse(resolvedArguments)
+  // Fix multi-layer stringification (LLM sometimes returns 3+ layers of JSON encoding)
+  // Important: Only parse if current type is string to avoid over-parsing valid responses
+  console.log(
+    '[TRACE] Before stringification fix, resolvedArguments type:',
+    typeof resolvedArguments
+  )
+
+  let parseCount = 0
+  const MAX_PARSE_DEPTH = 5 // Safety limit to prevent infinite loops
+
+  // Only loop while we have a string - stop as soon as we get an object
+  while (typeof resolvedArguments === 'string' && parseCount < MAX_PARSE_DEPTH) {
+    console.log(`[TRACE] Stringification layer ${parseCount + 1} detected, parsing...`)
+    const beforeParse = resolvedArguments
+
+    resolvedArguments = safeJsonParse(resolvedArguments)
+    parseCount++
+
+    // Safety: if parsing didn't change anything, break to prevent infinite loops
+    if (resolvedArguments === beforeParse) {
+      console.warn('[TRACE] Parse produced no change, stopping to prevent infinite loop')
+      break
+    }
+  }
+
+  console.log(`[TRACE] After ${parseCount} parse(s), final type:`, typeof resolvedArguments)
+  console.log('[TRACE] Has action field:', !!resolvedArguments?.action)
+
+  // Validate we got an object
+  if (typeof resolvedArguments !== 'object' || resolvedArguments === null) {
+    console.error('[TRACE] Failed to resolve to object after', parseCount, 'parse attempts')
+    console.error('[TRACE] Final resolvedArguments:', resolvedArguments)
+    throw new InvokeError(
+      InvokeErrorTypes.INVALID_TOOL_ARGS,
+      `Unable to parse tool arguments: expected object after ${parseCount} JSON.parse attempts, got ${typeof resolvedArguments}`
+    )
+  }
+
   if (resolvedArguments.action) {
-    resolvedArguments.action = safeJsonParse(resolvedArguments.action)
+    console.log('[TRACE] Parsing action field, type:', typeof resolvedArguments.action)
+
+    let actionParseCount = 0
+    const MAX_PARSE_DEPTH = 5
+
+    while (typeof resolvedArguments.action === 'string' && actionParseCount < MAX_PARSE_DEPTH) {
+      console.log(
+        `[TRACE] Action field stringification layer ${actionParseCount + 1} detected, parsing...`
+      )
+      const beforeParse = resolvedArguments.action
+
+      resolvedArguments.action = safeJsonParse(resolvedArguments.action)
+      actionParseCount++
+
+      // Safety: if parsing didn't change anything, break to prevent infinite loops
+      if (resolvedArguments.action === beforeParse) {
+        console.warn('[TRACE] Action parse produced no change, stopping to prevent infinite loop')
+        break
+      }
+    }
+
+    console.log(
+      `[TRACE] After ${actionParseCount} parse(s), action type:`,
+      typeof resolvedArguments.action
+    )
   }
 
   // validate and fix action input using tool schemas
@@ -91,8 +163,33 @@ export function normalizeResponse(response: any, tools?: Map<string, PageAgentTo
   }
 
   // fix incomplete formats
+  console.log('[TRACE] Before case #5 check, resolvedArguments:', JSON.stringify(resolvedArguments))
+  console.log('[TRACE] Case #5 check - has action?', !!resolvedArguments?.action)
+
+  // Fix case where action is a string instead of an object
+  if (resolvedArguments.action && typeof resolvedArguments.action === 'string') {
+    console.log('[TRACE] AutoFixer: Action is string, trying to detect tool type')
+    const actionStr = resolvedArguments.action
+
+    // Check if this looks like a wait_for_condition response
+    if (
+      resolvedArguments.timeout &&
+      (actionStr.includes('刷新') || actionStr.includes('加载') || actionStr.includes('等待'))
+    ) {
+      console.log('[TRACE] AutoFixer: Detected wait_for_condition pattern, fixing structure')
+      resolvedArguments.action = {
+        wait_for_condition: {
+          prompt: actionStr,
+          timeout: resolvedArguments.timeout,
+        },
+      }
+      delete resolvedArguments.timeout
+    }
+  }
+
   if (!resolvedArguments.action) {
     log(`#5: fixing tool_call`)
+    console.log('[TRACE] AutoFixer case #5 triggered - no action found, creating wait action')
     resolvedArguments.action = { wait: { seconds: 1 } }
   }
 
@@ -173,8 +270,12 @@ function validateAction(action: any, tools: Map<string, PageAgentTool>): any {
 function safeJsonParse(input: any): any {
   if (typeof input === 'string') {
     try {
-      return JSON.parse(input.trim())
-    } catch {
+      const parsed = JSON.parse(input.trim())
+      console.log('[TRACE] safeJsonParse SUCCESS: string ->', typeof parsed)
+      return parsed
+    } catch (error) {
+      console.error('[TRACE] safeJsonParse FAILED:', error)
+      console.error('[TRACE] Input string (first 200 chars):', input.substring(0, 200))
       return input
     }
   }

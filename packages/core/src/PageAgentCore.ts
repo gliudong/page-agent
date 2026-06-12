@@ -257,10 +257,20 @@ export class PageAgentCore extends EventTarget {
         console.log(chalk.blue.bold('🧠 Thinking...'))
         this.#emitActivity({ type: 'thinking' })
 
+        console.log(
+          '[TRACE] Before LLM invoke, step:',
+          step,
+          'aborted:',
+          this.#abortController.signal.aborted
+        )
         const result = await this.#llm.invoke(messages, macroTool, this.#abortController.signal, {
           toolChoiceName: 'AgentOutput',
           normalizeResponse: (res) => normalizeResponse(res, this.tools),
         })
+        console.log(
+          '[TRACE] After LLM invoke success, actionName:',
+          Object.keys((result.toolResult as MacroToolResult).input.action)[0]
+        )
 
         // assemble history
 
@@ -302,16 +312,20 @@ export class PageAgentCore extends EventTarget {
           const success = action.input?.success ?? false
           const text = action.input?.text || 'no text provided'
           console.log(chalk.green.bold('Task completed'), success, text)
+          console.log('[TRACE] Done tool detected, calling #onDone')
           this.#onDone(success)
           const result: ExecutionResult = {
             success,
             data: text,
             history: this.history,
           }
+          console.log('[TRACE] Before calling onAfterTask')
           await onAfterTask?.(this, result)
+          console.log('[TRACE] Before returning result from done handler')
           return result
         }
       } catch (error: unknown) {
+        console.log('[TRACE] ERROR caught in main loop, step:', step, 'error:', error)
         console.groupEnd() // to prevent nested groups
         const isAbortError = (error as any)?.rawError?.name === 'AbortError'
 
@@ -379,6 +393,12 @@ export class PageAgentCore extends EventTarget {
       description: 'You MUST call this tool every step!',
       inputSchema: macroToolSchema as z.ZodType<MacroToolInput>,
       execute: async (input: MacroToolInput): Promise<MacroToolResult> => {
+        console.log(
+          '[TRACE] MacroTool execute called, actionName:',
+          Object.keys(input.action)[0],
+          'aborted:',
+          this.#abortController.signal.aborted
+        )
         // abort
         if (this.#abortController.signal.aborted) throw new Error('AbortError')
 
@@ -699,10 +719,18 @@ ${pageState}`,
   }
 
   #onDone(success = true) {
+    console.log(
+      '[TRACE] #onDone called, success:',
+      success,
+      'aborted before:',
+      this.#abortController.signal.aborted
+    )
     this.pageController.cleanUpHighlights()
     this.pageController.hideMask() // No await - fire and forget
     this.#setStatus(success ? 'completed' : 'error')
+    console.log('[TRACE] Before aborting controller')
     this.#abortController.abort()
+    console.log('[TRACE] After aborting controller, aborted:', this.#abortController.signal.aborted)
   }
 
   dispose() {

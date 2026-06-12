@@ -6,6 +6,7 @@ import * as z from 'zod/v4'
 import { InvokeError, InvokeErrorTypes } from './errors'
 import type { InvokeOptions, InvokeResult, LLMClient, LLMConfig, Message, Tool } from './types'
 import { modelPatch, zodToOpenAITool } from './utils'
+import { formatZodValidationError, getToolExample } from './utils/toolErrors'
 
 /**
  * Client for OpenAI compatible APIs
@@ -198,10 +199,18 @@ export class OpenAIClient implements LLMClient {
     // Validate with schema
     const validation = tool.inputSchema.safeParse(parsedArgs)
     if (!validation.success) {
-      console.error(z.prettifyError(validation.error))
+      // 使用新的错误格式化函数
+      const errorMessage = formatZodValidationError(toolCallName, validation.error)
+      const toolExample = getToolExample(toolCallName)
+      const fullErrorMessage = `${errorMessage}\n\nExample:\n${toolExample}`
+
+      console.error('[TRACE] VALIDATION FAILED for tool:', toolCallName)
+      console.error('[TRACE] Parsed args:', parsedArgs)
+      console.error('[TRACE]', fullErrorMessage)
+
       throw new InvokeError(
         InvokeErrorTypes.INVALID_TOOL_ARGS,
-        'Tool arguments validation failed',
+        fullErrorMessage,
         validation.error,
         data
       )
