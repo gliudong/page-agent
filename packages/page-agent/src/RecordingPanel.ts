@@ -45,7 +45,8 @@ export class RecordingPanel extends Panel {
   #testModeButton?: HTMLElement
   #testContainer?: HTMLElement
   #dslEditor?: HTMLTextAreaElement
-  #isTestMode = false
+  // #runButton?: HTMLButtonElement
+  #isTestMode = true
 
   // Settings button
   #settingsButton?: HTMLElement
@@ -71,8 +72,14 @@ export class RecordingPanel extends Panel {
 
     // Setup recording UI
     this.#setupRecordingUI()
-    this.#setupTestModeUI()
+    // this.#setupTestModeUI()
     this.#setupSettingsUI()
+
+    // Initialize test mode as active (default)
+    this.#showTestPanel()
+    if (this.#testModeButton) {
+      this.#testModeButton.style.color = 'rgb(59, 130, 246)' // Set active button color
+    }
   }
 
   // ========== Recording functionality ==========
@@ -176,49 +183,49 @@ export class RecordingPanel extends Panel {
   /**
    * Setup test mode toggle button in header controls
    */
-  #setupTestModeUI(): void {
-    const header = this.wrapper.children[2] as HTMLElement
-    if (!header) return
-    const controls = header.children[1] as HTMLElement
-    if (!controls) return
+  // #setupTestModeUI(): void {
+  //   const header = this.wrapper.children[2] as HTMLElement
+  //   if (!header) return
+  //   const controls = header.children[1] as HTMLElement
+  //   if (!controls) return
 
-    const buttons = controls.querySelectorAll('button')
-    if (buttons.length < 1) return
-    const existingButton = buttons[0]!
-    const baseClass =
-      Array.from(existingButton.classList).find(
-        (c) => c.includes('controlButton') || c.includes('expandButton')
-      ) || existingButton.className
+  //   const buttons = controls.querySelectorAll('button')
+  //   if (buttons.length < 1) return
+  //   const existingButton = buttons[0]!
+  //   const baseClass =
+  //     Array.from(existingButton.classList).find(
+  //       (c) => c.includes('controlButton') || c.includes('expandButton')
+  //     ) || existingButton.className
 
-    this.#testModeButton = document.createElement('button')
-    this.#testModeButton.className = baseClass
-    this.#testModeButton.textContent = 'T'
-    this.#testModeButton.title = 'Toggle test mode'
-    this.#testModeButton.setAttribute('data-page-agent-ignore', 'true')
-    this.#testModeButton.setAttribute('data-browser-use-ignore', 'true')
-    this.#testModeButton.style.fontWeight = 'bold'
-    this.#testModeButton.addEventListener('click', (e) => {
-      e.stopPropagation()
-      this.#toggleTestMode()
-    })
+  //   this.#testModeButton = document.createElement('button')
+  //   this.#testModeButton.className = baseClass
+  //   this.#testModeButton.textContent = 'T'
+  //   this.#testModeButton.title = 'Toggle test mode'
+  //   this.#testModeButton.setAttribute('data-page-agent-ignore', 'true')
+  //   this.#testModeButton.setAttribute('data-browser-use-ignore', 'true')
+  //   this.#testModeButton.style.fontWeight = 'bold'
+  //   this.#testModeButton.addEventListener('click', (e) => {
+  //     e.stopPropagation()
+  //     this.#toggleTestMode()
+  //   })
 
-    controls.insertBefore(this.#testModeButton, controls.firstChild)
-  }
+  //   controls.insertBefore(this.#testModeButton, controls.firstChild)
+  // }
 
   /**
    * Toggle between automation and test mode
    */
-  #toggleTestMode(): void {
-    this.#isTestMode = !this.#isTestMode
+  // #toggleTestMode(): void {
+  //   this.#isTestMode = !this.#isTestMode
 
-    if (this.#isTestMode) {
-      this.#testModeButton!.style.color = 'rgb(59, 130, 246)'
-      this.#showTestPanel()
-    } else {
-      this.#testModeButton!.style.color = ''
-      this.#hideTestPanel()
-    }
-  }
+  //   if (this.#isTestMode) {
+  //     this.#testModeButton!.style.color = 'rgb(59, 130, 246)'
+  //     this.#showTestPanel()
+  //   } else {
+  //     this.#testModeButton!.style.color = ''
+  //     this.#hideTestPanel()
+  //   }
+  // }
 
   /**
    * Show test panel by injecting DSL editor into the panel
