@@ -1,0 +1,23 @@
+.draggable {
+  /* Support dynamic positioning via CSS variables */
+  left: var(--drag-left, 50%);
+  top: var(--drag-top, auto);
+  bottom: var(--drag-bottom, 500px);
+}
+
+.draggable.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+  transition: none !important;
+  z-index: 2147483643;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+}
+
+.dragHandle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.dragHandle.is-dragging {
+  cursor: grabbing;
+}

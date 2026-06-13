@@ -1,6 +1,7 @@
 import { I18n, type SupportedLanguage } from '../i18n'
 import { truncate } from '../utils'
 import { createCard, createReflectionLines } from './cards'
+import { Draggable } from './drag'
 import type { AgentActivity, PanelAgentAdapter } from './types'
 
 import styles from './Panel.module.css'
@@ -46,6 +47,7 @@ export class Panel {
   #headerUpdateTimer: ReturnType<typeof setInterval> | null = null
   #pendingHeaderText: string | null = null
   #isAnimating = false
+  #draggable: Draggable | null = null
 
   // Event handlers (bound for removal)
   #onStatusChange = () => this.#handleStatusChange()
@@ -88,6 +90,13 @@ export class Panel {
 
     this.#setupEventListeners()
     this.#startHeaderUpdateLoop()
+
+    this.#draggable = new Draggable({
+      element: this.wrapper,
+      dragHandle: this.wrapper.querySelector(`.${styles.header}`)!,
+      storageKey: 'page-agent-panel-position',
+      onClick: () => this.#toggle(),
+    })
 
     this.#showInputArea()
 
@@ -246,6 +255,7 @@ export class Panel {
     // Clean up UI
     this.#isWaitingForUserAnswer = false
     this.#stopHeaderUpdateLoop()
+    this.#draggable?.dispose()
     this.wrapper.remove()
   }
 
