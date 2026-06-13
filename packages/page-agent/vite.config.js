@@ -27,7 +27,7 @@ export default defineConfig({
     lib: {
       entry: resolve(__dirname, 'src/PageAgent.ts'),
       name: 'PageAgent',
-      fileName: 'page-agent',
+      fileName: 'page-test',
       formats: ['es'],
     },
     outDir: resolve(__dirname, 'dist', 'esm'),
