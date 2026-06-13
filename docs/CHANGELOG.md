@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.2] - 2026-06-13
+
+### Features
+
+- **Draggable runtime agent panel** - Users can now drag the runtime agent panel by its header to reposition it anywhere on screen. Position persists across sessions via localStorage
+  - Smooth drag with mouse and touch support
+  - Viewport-aware boundary constraints prevent dragging off-screen
+  - Smart click vs drag detection (5px threshold) maintains expand/collapse functionality
+  - Minimal code changes with modular Draggable class for easy reuse
+
 ## [1.7.1] - 2026-04-04
 
 ### Features
