@@ -1,7 +1,7 @@
 /**
  * IIFE demo entry - auto-initializes with built-in demo API for testing
  */
-import { PageAgent, type PageAgentConfig } from './PageAgent'
+import { PageAgent, type PageAgentConfig } from '../src/PageAgent'
 
 const currentScript = document.currentScript as HTMLScriptElement | null
 const currentScriptURL = currentScript?.src ? new URL(currentScript.src) : null
