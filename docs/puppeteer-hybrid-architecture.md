@@ -219,15 +219,28 @@ export class PuppeteerController implements IPageController {
   }
 
   async getBrowserState(): Promise<BrowserState> {
-    // 在页面上下文中收集 url / title / pageInfo / simplifiedHTML
-    const { url, title, pageInfo, simplifiedHTML } = await this.page.evaluate(async () => {
+    // ⚠️ 必须在收集 state 前刷新 DOM 树：
+    // - PageController.getBrowserState()（PageController.ts:145）内部 await updateTree()，
+    //   且 updateTree() 是唯一设置 isIndexed = true 的地方（PageController.ts:219）
+    // - PageAgentCore.execute() 循环只调 getBrowserState()，从不直接调 updateTree()
+    //   所以 getBrowserState() 必须自包含刷新逻辑，否则 LLM 看到过期数据 + assertIndexed() 抛错
+    //
+    // 高效做法：在单次 page.evaluate 中完成 "刷新 + 收集"，避免 3 次 round-trip
+    this.lastTimeUpdate = Date.now()
+
+    const { url, title, pageInfo, simplifiedHTML } = await this.page.evaluate(() => {
+      // 一并更新 DOM 树（在页面上下文内重建 selectorMap / simplifiedHTML）
+      const simplifiedHTML = window.__pageAgentUpdateTree()
       return {
         url: window.location.href,
         title: document.title,
         pageInfo: window.__pageAgentGetPageInfo(),   // 由 dom-bundle 暴露
-        simplifiedHTML: window.__pageAgentGetSimplifiedHTML(),
+        simplifiedHTML,
       }
     })
+
+    this.simplifiedHTML = simplifiedHTML
+    this.isIndexed = true   // 标记索引已建立，后续 clickElement 等不再被 assertIndexed() 拦截
 
     // 复用 Step 4c 抽出的纯函数 helper（与 PageController 共用同一套 header/footer 拼接）
     return buildBrowserState({
@@ -499,37 +512,54 @@ if (typeof window !== 'undefined') {
 
 推荐方案 A，让浏览器侧 `PageController` 构造时显式调用 `initNavigationListeners()`，Node 侧不调用。
 
-#### Step 4b: 在页面上下文暴露 `window.__pageAgentGetElementByIndex(i)`（必须新建）
+#### Step 4b: 在页面上下文暴露 DOM 提取接口（必须新建）
 
 **问题**：`InteractiveElementDomNode.ref: HTMLElement`（`dom/dom_tree/type.ts:48`）持有 DOM 引用，**无法跨 `page.evaluate` 的 JSON 序列化边界**。当前 `actions.ts:32` 的 `getElementByIndex` 直接返回 `interactiveNode.ref`——这在同进程内可行，跨进程会丢失引用。
 
-**修订**：注入脚本必须在页面上下文内维护"索引→元素"的映射，并暴露 getter：
+**修订**：注入脚本必须在页面上下文内维护"索引→元素"的映射，并暴露以下接口：
 
 ```typescript
 // dom-bundle.js 注入到页面后，在页面上下文执行：
-// 维护一个模块级 Map，updateTree() 时重建
+// 维护模块级状态（在页面上下文内，HTMLElement 引用有效）
 const __selectorMap = new Map<number, HTMLElement>()
+let __currentSimplifiedHTML = '<EMPTY>'
 
+/**
+ * ⭐ 主要入口：刷新 DOM 树并重建索引映射。
+ * - 是 PuppeteerController.getBrowserState() 的内部第一步
+ * - 是唯一重建 __selectorMap 的地方（类比 PageController.updateTree()，PageController.ts:212-213）
+ * - 必须返回 simplifiedHTML，避免再多一次 round-trip
+ */
 window.__pageAgentUpdateTree = function(config) {
   const flatTree = getFlatTree(config)
-  const simplifiedHTML = flatTreeToString(flatTree)
+  const simplifiedHTML = flatTreeToString(flatTree, config?.includeAttributes, config?.keepSemanticTags)
   // 重建索引映射（在页面上下文内，引用有效）
   __selectorMap.clear()
   for (const [index, node] of getSelectorMap(flatTree)) {
     __selectorMap.set(index, node.ref)
   }
+  __currentSimplifiedHTML = simplifiedHTML
   return simplifiedHTML
 }
 
+// 元素引用 getter（供 clickElement/inputText 等在 page.evaluate 内部使用）
 window.__pageAgentGetElementByIndex = function(index: number): HTMLElement | null {
   return __selectorMap.get(index) ?? null
 }
 
+// 辅助 getter（仅供单独读取场景用，主路径走 __pageAgentUpdateTree 的返回值）
 window.__pageAgentGetSimplifiedHTML = function(): string {
   return __currentSimplifiedHTML
 }
+
+// 页面信息 getter（对应 dom/getPageInfo.ts，在页面上下文读 window.innerWidth 等）
+window.__pageAgentGetPageInfo = function() {
+  return getPageInfo()
+}
 ```
 
+> **设计要点**：`__pageAgentUpdateTree` 是主入口，一次调用同时完成"提取 flatTree + 生成 simplifiedHTML + 重建 selectorMap"。PuppeteerController 的 `getBrowserState()` / `clickElement()` / `inputText()` 等都依赖它建立 `__selectorMap` 后才能工作。
+>
 > **参考实现**：`packages/extension/src/agent/RemotePageController.content.ts:22` 已做过"页面内 `new PageController`、跨边界只回传字符串"的模式，可直接借鉴。
 
 #### Step 4c: 把 `getBrowserState()` 的 header/footer 拼接抽成纯函数
