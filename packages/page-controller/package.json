@@ -8,6 +8,9 @@
         ".": {
             "types": "./src/PageController.ts",
             "default": "./src/PageController.ts"
+        },
+        "./dom-bundle-path": {
+            "default": "./dist/injection/dom-bundle.js"
         }
     },
     "publishConfig": {
@@ -19,6 +22,9 @@
                 "types": "./dist/lib/PageController.d.ts",
                 "import": "./dist/lib/page-controller.js",
                 "default": "./dist/lib/page-controller.js"
+            },
+            "./dom-bundle-path": {
+                "default": "./dist/injection/dom-bundle.js"
             }
         }
     },
@@ -41,7 +47,9 @@
     },
     "homepage": "https://alibaba.github.io/page-agent/",
     "scripts": {
-        "build": "vite build",
+        "build": "vite build && vite build --config vite.config.dom-bundle.js",
+        "build:dom-bundle": "vite build --config vite.config.dom-bundle.js",
+        "build:all": "vite build && vite build --config vite.config.dom-bundle.js",
         "prepublishOnly": "node ../../scripts/pre-publish.js",
         "postpublish": "node ../../scripts/post-publish.js"
     },

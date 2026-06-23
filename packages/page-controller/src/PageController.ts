@@ -6,6 +6,7 @@
  * Designed to be independent of LLM and can be tested in unit tests.
  * All public methods are async for potential remote calling support.
  */
+import type { IPageController } from './IPageController'
 import {
   clickElement,
   getElementByIndex,
@@ -15,6 +16,7 @@ import {
   scrollVertically,
   selectOptionElement,
 } from './actions'
+import { buildBrowserState } from './browserStateBuilder'
 import * as dom from './dom'
 import type { FlatDomTree, InteractiveElementDomNode } from './dom/dom_tree/type'
 import { getPageInfo } from './dom/getPageInfo'
@@ -43,7 +45,7 @@ export interface BrowserState {
   footer: string
 }
 
-interface ActionResult {
+export interface ActionResult {
   success: boolean
   message: string
 }
@@ -58,6 +60,27 @@ export interface ElementDetails {
 }
 
 /**
+ * Options for vertical scrolling.
+ * Shared between PageController and PuppeteerController (see IPageController).
+ */
+export interface ScrollOptions {
+  down: boolean
+  numPages: number
+  pixels?: number
+  index?: number
+}
+
+/**
+ * Options for horizontal scrolling.
+ * Shared between PageController and PuppeteerController (see IPageController).
+ */
+export interface ScrollHorizontallyOptions {
+  right: boolean
+  pixels: number
+  index?: number
+}
+
+/**
  * PageController manages DOM state and element interactions.
  * It provides async methods for all DOM operations, keeping state isolated.
  *
@@ -65,7 +88,7 @@ export interface ElementDetails {
  * - beforeUpdate: Emitted before the DOM tree is updated.
  * - afterUpdate: Emitted after the DOM tree is updated.
  */
-export class PageController extends EventTarget {
+export class PageController extends EventTarget implements IPageController {
   private config: PageControllerConfig
 
   /** Corresponds to eval_page in browser-use */
@@ -103,6 +126,11 @@ export class PageController extends EventTarget {
 
     patchReact(this)
 
+    // Register URL-change listeners that clean up highlights on navigation.
+    // Extracted into initNavigationListeners() (see dom/index.ts) so the dom-bundle
+    // injection entry can omit it for the Node/Puppeteer path.
+    dom.initNavigationListeners()
+
     if (config.enableMask) this.initMask()
   }
 
@@ -139,39 +167,22 @@ export class PageController extends EventTarget {
   async getBrowserState(): Promise<BrowserState> {
     const url = window.location.href
     const title = document.title
-    const pi = getPageInfo()
+    const pageInfo = getPageInfo()
     const viewportExpansion = dom.resolveViewportExpansion(this.config.viewportExpansion)
 
     await this.updateTree()
 
     const content = this.simplifiedHTML
 
-    // Build header: page info + scroll position hint
-    const titleLine = `Current Page: [${title}](${url})`
-
-    const pageInfoLine = `Page info: ${pi.viewport_width}x${pi.viewport_height}px viewport, ${pi.page_width}x${pi.page_height}px total page size, ${pi.pages_above.toFixed(1)} pages above, ${pi.pages_below.toFixed(1)} pages below, ${pi.total_pages.toFixed(1)} total pages, at ${(pi.current_page_position * 100).toFixed(0)}% of page`
-
-    const elementsLabel =
-      viewportExpansion === -1
-        ? 'Interactive elements from top layer of the current page (full page):'
-        : 'Interactive elements from top layer of the current page inside the viewport:'
-
-    const hasContentAbove = pi.pixels_above > 4
-    const scrollHintAbove =
-      hasContentAbove && viewportExpansion !== -1
-        ? `... ${pi.pixels_above} pixels above (${pi.pages_above.toFixed(1)} pages) - scroll to see more ...`
-        : '[Start of page]'
-
-    const header = `${titleLine}\n${pageInfoLine}\n\n${elementsLabel}\n\n${scrollHintAbove}`
-
-    // Build footer: scroll position hint
-    const hasContentBelow = pi.pixels_below > 4
-    const footer =
-      hasContentBelow && viewportExpansion !== -1
-        ? `... ${pi.pixels_below} pixels below (${pi.pages_below.toFixed(1)} pages) - scroll to see more ...`
-        : '[End of page]'
-
-    return { url, title, header, content, footer }
+    // Delegate header/footer assembly to the shared pure helper
+    // (same logic is reused by PuppeteerController via buildBrowserState).
+    return buildBrowserState({
+      url,
+      title,
+      pageInfo,
+      simplifiedHTML: content,
+      viewportExpansion,
+    })
   }
 
   // ======= DOM Tree Operations =======
@@ -325,12 +336,7 @@ export class PageController extends EventTarget {
   /**
    * Scroll vertically
    */
-  async scroll(options: {
-    down: boolean
-    numPages: number
-    pixels?: number
-    index?: number
-  }): Promise<ActionResult> {
+  async scroll(options: ScrollOptions): Promise<ActionResult> {
     try {
       const { down, numPages, pixels, index } = options
 
@@ -357,11 +363,7 @@ export class PageController extends EventTarget {
   /**
    * Scroll horizontally
    */
-  async scrollHorizontally(options: {
-    right: boolean
-    pixels: number
-    index?: number
-  }): Promise<ActionResult> {
+  async scrollHorizontally(options: ScrollHorizontallyOptions): Promise<ActionResult> {
     try {
       const { right, pixels, index } = options
 
@@ -636,3 +638,9 @@ export class PageController extends EventTarget {
 }
 
 export * from './actions'
+export * from './browserStateBuilder'
+// Export the interface contract alongside the implementation. We deliberately
+// re-export only the interface symbol (not the type-* wildcard) to avoid a
+// duplicate-export cycle: IPageController.ts itself re-exports ActionResult /
+// BrowserState / etc. from this file.
+export type { IPageController } from './IPageController'

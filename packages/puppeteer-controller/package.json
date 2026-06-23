@@ -1,0 +1,60 @@
+{
+    "name": "@page-agent/puppeteer-controller",
+    "version": "0.0.1",
+    "type": "module",
+    "main": "./src/index.ts",
+    "types": "./src/index.ts",
+    "exports": {
+        ".": {
+            "types": "./src/index.ts",
+            "default": "./src/index.ts"
+        }
+    },
+    "publishConfig": {
+        "main": "./dist/puppeteer-controller.js",
+        "module": "./dist/puppeteer-controller.js",
+        "types": "./dist/index.d.ts",
+        "exports": {
+            ".": {
+                "types": "./dist/index.d.ts",
+                "import": "./dist/puppeteer-controller.js",
+                "default": "./dist/puppeteer-controller.js"
+            }
+        }
+    },
+    "files": [
+        "dist/",
+        "src/"
+    ],
+    "description": "Puppeteer-based IPageController implementation for page-agent (Node.js automation)",
+    "keywords": [
+        "page-agent",
+        "puppeteer",
+        "browser-automation",
+        "node",
+        "headless"
+    ],
+    "author": "Simon<gaomeng1900>",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/alibaba/page-agent.git",
+        "directory": "packages/puppeteer-controller"
+    },
+    "homepage": "https://alibaba.github.io/page-agent/",
+    "engines": {
+        "node": ">=20"
+    },
+    "scripts": {
+        "build": "echo 'TODO: vite build config for puppeteer-controller' && exit 0",
+        "prepublishOnly": "node ../../scripts/pre-publish.js",
+        "postpublish": "node ../../scripts/post-publish.js"
+    },
+    "dependencies": {
+        "@page-agent/page-controller": "1.8.2",
+        "puppeteer": "^22.0.0"
+    },
+    "devDependencies": {
+        "typescript": "^6.0.2"
+    }
+}

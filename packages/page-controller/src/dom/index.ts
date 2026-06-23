@@ -536,34 +536,53 @@ export function cleanUpHighlights() {
   ;(window as any)._highlightCleanupFunctions = []
 }
 
-// 监听 URL 的任何变化，立刻清空 highLights
-window.addEventListener('popstate', () => {
-  // console.log('URL changed (popstate), highlights cleaned up.')
-  cleanUpHighlights()
-})
-window.addEventListener('hashchange', () => {
-  // console.log('URL changed (hashchange), highlights cleaned up.')
-  cleanUpHighlights()
-})
-window.addEventListener('beforeunload', () => {
-  // console.log('Page is unloading, highlights cleaned up.')
-  cleanUpHighlights()
-})
+/**
+ * Register URL-change listeners that clean up highlights on navigation.
+ *
+ * Extracted into an explicit function (previously top-level module side effects)
+ * so that:
+ * - The browser-side `PageController` can opt in by calling it from its constructor.
+ * - The Node/Puppeteer dom-injection bundle can OMIT it (no SPA navigation to track,
+ *   and top-level `window` access would crash under Node `require`).
+ *
+ * Safe to call multiple times in a browser context — `registered` guards against
+ * duplicate listeners. No-op when `window` is undefined (SSR / Node import).
+ */
+let navigationListenersRegistered = false
+export function initNavigationListeners() {
+  if (typeof window === 'undefined') return
+  if (navigationListenersRegistered) return
+  navigationListenersRegistered = true
 
-const navigation = (window as any).navigation
-if (navigation && typeof navigation.addEventListener === 'function') {
-  navigation.addEventListener('navigate', () => {
-    // console.log('Navigation event detected, highlights cleaned up.')
+  // 监听 URL 的任何变化，立刻清空 highLights
+  window.addEventListener('popstate', () => {
+    // console.log('URL changed (popstate), highlights cleaned up.')
     cleanUpHighlights()
   })
-} else {
-  // 定时器
-  let currentUrl = window.location.href
-  setInterval(() => {
-    if (window.location.href !== currentUrl) {
-      currentUrl = window.location.href
-      // console.log('URL changed (interval), highlights cleaned up.')
+  window.addEventListener('hashchange', () => {
+    // console.log('URL changed (hashchange), highlights cleaned up.')
+    cleanUpHighlights()
+  })
+  window.addEventListener('beforeunload', () => {
+    // console.log('Page is unloading, highlights cleaned up.')
+    cleanUpHighlights()
+  })
+
+  const navigation = (window as any).navigation
+  if (navigation && typeof navigation.addEventListener === 'function') {
+    navigation.addEventListener('navigate', () => {
+      // console.log('Navigation event detected, highlights cleaned up.')
       cleanUpHighlights()
-    }
-  }, 500)
+    })
+  } else {
+    // 定时器
+    let currentUrl = window.location.href
+    setInterval(() => {
+      if (window.location.href !== currentUrl) {
+        currentUrl = window.location.href
+        // console.log('URL changed (interval), highlights cleaned up.')
+        cleanUpHighlights()
+      }
+    }, 500)
+  }
 }
