@@ -184,6 +184,7 @@ readonly pageController: IPageController
 > 3. **`getBrowserState` 的 header/footer 必须调用 `buildBrowserState` helper**（见 Step 4c），原计划的 `// 复用现有的 header/footer 生成逻辑 // ...` 是空 TODO。
 
 ```typescript
+import { readFileSync } from 'node:fs'
 import type { Page } from 'puppeteer'
 import type {
   IPageController,
@@ -194,6 +195,8 @@ import type {
   ScrollHorizontallyOptions,
 } from '@page-agent/page-controller'
 import { buildBrowserState } from '@page-agent/page-controller'
+// dom-bundle 构建产物路径（见 Step 4d-4 的 exports 配置）
+import domBundlePath from '@page-agent/page-controller/dom-bundle-path'
 
 export class PuppeteerController implements IPageController {
   private page: Page
@@ -202,16 +205,20 @@ export class PuppeteerController implements IPageController {
   private lastTimeUpdate = 0
   private isIndexed = false
   private config: PuppeteerControllerConfig
+  private domBundleScript: string
 
   constructor(page: Page, config: PuppeteerControllerConfig = {}) {
     this.page = page
     this.config = config
+    // 一次性读取 IIFE bundle 字符串（见 Step 4d），后续多次导航复用
+    this.domBundleScript = readFileSync(domBundlePath, 'utf-8')
     this.initDOMScripts()
   }
 
-  // 注入 DOM 处理脚本到页面（见 Step 4d 的 dom-bundle.js）
+  // 每次导航/新页面后自动注入 DOM 处理脚本，保证 window.__pageAgent* 始终可用
+  // 详见 Step 4d-3（为什么用 evaluateOnNewDocument 而非 addScriptTag）
   private async initDOMScripts() {
-    await this.page.evaluateOnNewDocument(dombundleScript)
+    await this.page.evaluateOnNewDocument(this.domBundleScript)
   }
 
   async getLastUpdateTime(): Promise<number> {
@@ -603,20 +610,205 @@ export function buildBrowserState(input: BuildBrowserStateInput): BrowserState {
 
 `PageController.getBrowserState()` 和 `PuppeteerController.getBrowserState()` 都调用这个 helper，各自只负责收集 `PageInfo`（浏览器侧直接读 window，Puppeteer 侧通过 `page.evaluate` 读）。
 
-#### Step 4d: 创建注入 bundle
+#### Step 4d: 创建注入 bundle（采用路径 A：IIFE + `addScriptTag`）
 
-**创建**: `packages/puppeteer-controller/src/dom-bundle.js`
+> **为什么选路径 A 而非路径 B**：审查发现扩展包 `RemotePageController.content.ts:4,20-28` 已经证明"`PageController` 类 bundle 进页面上下文、跨边界只回传字符串"是可行且稳定的模式——它通过 `import { PageController } from '@page-agent/page-controller'`（编译期 bundle 进 content script）+ `new PageController()` 在页面上下文里实例化。Puppeteer 没有 content script 隔离世界，最忠实的对应方案就是：**把同样的逻辑构建成一个自包含 IIFE，用 `page.addScriptTag` 注入，再用 `page.evaluate` 调用 `window.__pageAgent*`**。
+>
+> **路径 B（直接传字符串给 `page.evaluate`）的问题**：`dom_tree/index.js` 本身就 1776 行，加上 `dom/index.ts` 的 wrapper，无法塞进单个 `page.evaluate` 的函数体里；即便用 `fs.readFileSync` 拼字符串，也丢失了 Vite/Rollup 的 tree-shaking 和模块解析。路径 A 复用现有打包基础设施，更可靠。
 
-将 `packages/page-controller/src/dom/` 中的核心逻辑打包成一个可注入的脚本，包括：
-- `getFlatTree()` / `flatTreeToString()` / `getSelectorMap()` / `getElementTextMap()`（`dom/index.ts`，均为无状态模块函数）
-- `dom_tree/index.js`（已被 Vite 内联进 `dist/lib/page-controller.js`，证明可独立打包）
+##### 4d-1. 新建入口胶水文件
 
-注入时暴露全局函数（见 Step 4b）：
-- `window.__pageAgentUpdateTree(config)`
-- `window.__pageAgentGetSimplifiedHTML()`
-- `window.__pageAgentGetElementByIndex(index)`
+**创建**: `packages/page-controller/src/dom-injection-entry.ts`
 
-> **打包方式建议**：复用 Vite 的 `lib` 模式单独构建一个 `dom-bundle.js`，入口写一个把上述函数挂到 `window` 上的胶水文件。注意排除 `initNavigationListeners` 的顶层副作用（Step 4a 已处理）。
+这是 IIFE bundle 的入口。它**只 import DOM 提取函数**（不 import `PageController` 类、不 import `SimulatorMask`、不 import `actions.ts`），把这些函数挂到 `window.__pageAgent*` 上：
+
+```typescript
+// packages/page-controller/src/dom-injection-entry.ts
+// ⚠️ 这个文件是 IIFE bundle 的入口，会被注入到目标页面上下文。
+// 只 import DOM 提取相关函数，不 import PageController 类（避免引入 mask / actions / eval 等无关逻辑）
+
+import { getFlatTree, flatTreeToString, getSelectorMap } from './dom/index'
+import { getPageInfo } from './dom/getPageInfo'
+import type { FlatDomTree, InteractiveElementDomNode } from './dom/dom_tree/type'
+
+// 模块级状态（在页面上下文内，HTMLElement 引用有效）
+const __selectorMap = new Map<number, HTMLElement>()
+let __currentSimplifiedHTML = '<EMPTY>'
+let __currentConfig: any = {}
+
+;(window as any).__pageAgentUpdateTree = function (config?: any) {
+  __currentConfig = config || {}
+  const flatTree: FlatDomTree = getFlatTree(__currentConfig)
+  const simplifiedHTML = flatTreeToString(
+    flatTree,
+    __currentConfig.includeAttributes,
+    __currentConfig.keepSemanticTags
+  )
+  // 重建索引映射（在页面上下文内，引用有效）
+  __selectorMap.clear()
+  const selectorMap = getSelectorMap(flatTree) as Map<number, InteractiveElementDomNode>
+  for (const [index, node] of selectorMap) {
+    __selectorMap.set(index, node.ref)
+  }
+  __currentSimplifiedHTML = simplifiedHTML
+  return simplifiedHTML
+}
+
+;(window as any).__pageAgentGetElementByIndex = function (index: number): HTMLElement | null {
+  return __selectorMap.get(index) ?? null
+}
+
+;(window as any).__pageAgentGetSimplifiedHTML = function (): string {
+  return __currentSimplifiedHTML
+}
+
+;(window as any).__pageAgentGetPageInfo = function () {
+  return getPageInfo()
+}
+
+// 注意：本入口不调用 initNavigationListeners()（Step 4a）——
+// Node 注入场景不需要 popstate/hashchange 监听，避免副作用和定时器泄漏。
+// initNavigationListeners 仍由浏览器侧 PageController 在构造时显式调用。
+```
+
+**关键：如何排除 `initNavigationListeners` 的副作用？**
+
+不是靠 tree-shaking，而是靠**入口选择**。`dom-injection-entry.ts` 只 import `getFlatTree`/`flatTreeToString`/`getSelectorMap`/`getPageInfo` 这 4 个纯函数——它们是 `dom/index.ts` 的命名导出。但 `dom/index.ts` 文件末尾有顶层 `window.addEventListener` 副作用（Step 4a 提到的 `539-569` 行）。
+
+**因此 Step 4a 是 4d 的前提**：必须先把那段顶层副作用包进 `initNavigationListeners()` 函数（Step 4a 方案 A），否则 `import { getFlatTree } from './dom/index'` 会连带触发副作用执行。Step 4a 完成后，`dom-injection-entry.ts` 只 import 命名函数，顶层副作用不会自动执行——Rollup 不会保留未被调用的函数体。
+
+##### 4d-2. 新建 Vite 配置
+
+**创建**: `packages/page-controller/vite.config.dom-bundle.js`
+
+单独的构建配置，输出 IIFE 格式（不是 ES），这样注入后自执行、不依赖 `import`/`export`：
+
+```javascript
+// packages/page-controller/vite.config.dom-bundle.js
+// @ts-check
+import { dirname, resolve } from 'path'
+import { fileURLToPath } from 'url'
+import { defineConfig } from 'vite'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+
+export default defineConfig({
+  clearScreen: false,
+  publicDir: false,
+  build: {
+    lib: {
+      entry: resolve(__dirname, 'src/dom-injection-entry.ts'),
+      name: 'PageAgentDomBundle',           // IIFE 全局变量名（注入后不实际使用，靠 window.__pageAgent*）
+      fileName: 'dom-bundle',
+      formats: ['iife'],                     // ← 关键：IIFE 格式，自执行，无 import/export
+    },
+    outDir: resolve(__dirname, 'dist', 'injection'),
+    rollupOptions: {
+      // 不 external 任何依赖——dom 逻辑要完全自包含（ai-motion 等是 mask 用的，本入口不 import）
+      external: [],
+      output: {
+        // 单文件输出，inline 所有动态 import
+        inlineDynamicImports: true,
+      },
+      onwarn: function (message, handler) {
+        // dom_tree/index.js 用了 document.createElement 等，可能有 EVAL/MIXED 警告
+        if (message.code === 'EVAL') return
+        handler(message)
+      },
+    },
+    minify: false,                            // 不压缩，便于调试（生产可改 true）
+    sourcemap: false,                         // 注入场景不需要 sourcemap
+    cssCodeSplit: false,
+  },
+  define: {
+    'process.env.NODE_ENV': '"production"',
+  },
+})
+```
+
+**package.json 增加 script**（`packages/page-controller/package.json`）：
+
+```json
+{
+  "scripts": {
+    "build": "vite build",
+    "build:dom-bundle": "vite build --config vite.config.dom-bundle.js",
+    "build:all": "npm run build && npm run build:dom-bundle"
+  }
+}
+```
+
+构建产物：`packages/page-controller/dist/injection/dom-bundle.js`（单文件 IIFE，约 50-80KB，含 `dom_tree/index.js` 全部逻辑）。
+
+##### 4d-3. PuppeteerController 加载 bundle
+
+**修改 `PuppeteerController` 的 `initDOMScripts`**（替换 Step 3 里的占位实现）：
+
+```typescript
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+// dom-bundle 由 @page-agent/page-controller 构建产物提供
+// 通过 package.json 的 exports 暴露路径（见下方 4d-4）
+import domBundlePath from '@page-agent/page-controller/dom-bundle-path'
+
+export class PuppeteerController implements IPageController {
+  private page: Page
+  private domBundleScript: string
+
+  constructor(page: Page, config: PuppeteerControllerConfig = {}) {
+    this.page = page
+    this.config = config
+    // 同步读取 bundle 字符串（一次构造，多次页面复用）
+    this.domBundleScript = readFileSync(domBundlePath, 'utf-8')
+    this.initDOMScripts()
+  }
+
+  // 每次新页面/导航后自动注入 DOM 处理脚本
+  private async initDOMScripts() {
+    // evaluateOnNewDocument：在每次导航/新页面加载前注入，保证 __pageAgent* 始终可用
+    await this.page.evaluateOnNewDocument(this.domBundleScript)
+  }
+}
+```
+
+> **为什么用 `evaluateOnNewDocument` 而非 `addScriptTag`**：
+> - `evaluateOnNewDocument` 在**每次导航后自动重新注入**，无需 PuppeteerController 手动跟踪导航事件。这对 SPA 和多页操作至关重要——点击导致跳转后，`window.__pageAgent*` 仍可用。
+> - `addScriptTag` 需要页面已加载，且导航后失效（需手动重新注入）。
+> - `evaluateOnNewDocument` 接受字符串，IIFE bundle 字符串可直接传入。
+
+##### 4d-4. 暴露 bundle 路径给 puppeteer-controller
+
+**修改 `packages/page-controller/package.json` 的 `exports`**，新增 dom-bundle 路径导出：
+
+```json
+{
+  "exports": {
+    ".": { "types": "./src/PageController.ts", "default": "./src/PageController.ts" },
+    "./dom-bundle-path": "./dist/injection/dom-bundle.js"
+  }
+}
+```
+
+`puppeteer-controller` 的 `package.json` 依赖：
+```json
+{
+  "dependencies": {
+    "@page-agent/page-controller": "workspace:*",
+    "puppeteer": "^22.0.0"
+  }
+}
+```
+
+##### 4d-5. 构建顺序
+
+`puppeteer-controller` 依赖 `page-controller` 的 `dist/injection/dom-bundle.js` 产物，所以根 `package.json` 的 workspaces 拓扑序中 `page-controller` 必须在 `puppeteer-controller` 之前（已在 Step 5 保证）。CI 构建顺序：
+
+```bash
+npm run build:libs          # 现有脚本，构建所有库
+# 或单独：cd packages/page-controller && npm run build:all
+```
+
+> **开发期（source-first 模式）**：`dom-bundle-path` 导出指向 `dist/injection/dom-bundle.js`，开发时需先跑一次 `npm run build:dom-bundle` 生成产物。这与其他包的 source-first 模式略有不同——因为 IIFE bundle 必须是构建产物（无法直接 import 源码）。在 README 里注明此开发约束。
 
 ### Step 5: 更新 monorepo 配置
 
@@ -691,17 +883,21 @@ runAgent()
 
 ## 关键文件
 
-### 新建文件
+### 新建文件（page-controller 包内）
 - `packages/page-controller/src/IPageController.ts` - 接口定义（仅声明 + re-export 已有类型）
 - `packages/page-controller/src/browserStateBuilder.ts` - 抽出的纯函数 helper（Step 4c）
-- `packages/puppeteer-controller/package.json` - 新包配置
-- `packages/puppeteer-controller/src/PuppeteerController.ts` - Puppeteer 实现
+- `packages/page-controller/src/dom-injection-entry.ts` - IIFE bundle 入口胶水文件，挂载 `window.__pageAgent*`（Step 4d-1）
+- `packages/page-controller/vite.config.dom-bundle.js` - dom-bundle 的 Vite IIFE 构建配置（Step 4d-2）
+
+### 新建文件（puppeteer-controller 包内）
+- `packages/puppeteer-controller/package.json` - 新包配置（依赖 `@page-agent/page-controller` + `puppeteer`）
+- `packages/puppeteer-controller/src/PuppeteerController.ts` - Puppeteer 实现（含 `readFileSync` 加载 bundle + `evaluateOnNewDocument` 注入）
 - `packages/puppeteer-controller/src/index.ts` - 导出
-- `packages/puppeteer-controller/src/dom-bundle.js` - DOM 处理脚本（注入页面用，Step 4d）
 
 ### 修改文件
-- `packages/page-controller/src/PageController.ts` - 补 `export ActionResult`、新增两个 Scroll 命名接口并回填签名、加 `export * from './IPageController'`、`implements IPageController`、`getBrowserState` 改调 `buildBrowserState` helper
+- `packages/page-controller/src/PageController.ts` - 补 `export ActionResult`、新增两个 Scroll 命名接口并回填签名、加 `export * from './IPageController'`、`implements IPageController`、`getBrowserState` 改调 `buildBrowserState` helper、构造时调 `initNavigationListeners()`
 - `packages/page-controller/src/dom/index.ts` - 把顶层 `window.addEventListener`/`setInterval` 副作用包进 `initNavigationListeners()`（Step 4a）
+- `packages/page-controller/package.json` - `exports` 新增 `"./dom-bundle-path"`、`scripts` 新增 `"build:dom-bundle"` / `"build:all"`（Step 4d-2, 4d-4）
 - `packages/core/src/PageAgentCore.ts` - 使用 `IPageController` 接口类型
 - 根 `package.json` - 添加 `puppeteer-controller` workspace（基于现状列表）
 
