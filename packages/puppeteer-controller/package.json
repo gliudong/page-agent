@@ -51,6 +51,7 @@
         "postpublish": "node ../../scripts/post-publish.js"
     },
     "dependencies": {
+        "@page-agent/core": "1.8.2",
         "@page-agent/page-controller": "1.8.2",
         "puppeteer": "^22.0.0"
     },

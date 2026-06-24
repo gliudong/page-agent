@@ -68,10 +68,12 @@ export class PuppeteerController implements IPageController {
     this.config = config
     const bundlePath = config.domBundlePath ?? (domBundlePath as unknown as string)
     this.domBundleScript = readFileSync(bundlePath, 'utf-8')
-    // Register the bundle on every new document/navigation. We deliberately do
-    // NOT await here: evaluateOnNewDocument only takes effect after the next
-    // navigation/reload, so there is nothing to wait on at construction time.
-    // Puppeteer serializes the call internally.
+    // Kick off registration of the DOM bundle. Callers that navigate
+    // immediately after construction MUST await `init()` to guarantee the
+    // script is registered before `page.goto` runs — otherwise the first
+    // page can load without `window.__pageAgent*` installed, causing
+    // `__pageAgentUpdateTree is not a function` on the first observation.
+    // We do NOT block the constructor itself (some callers construct lazily).
     void this.initDOMScripts()
   }
 
@@ -82,6 +84,46 @@ export class PuppeteerController implements IPageController {
    */
   private async initDOMScripts(): Promise<void> {
     await this.page.evaluateOnNewDocument(this.domBundleScript)
+  }
+
+  /**
+   * Ensure the DOM bundle is registered AND installed in the current document.
+   *
+   * `evaluateOnNewDocument` only fires on the *next* navigation — it does not
+   * touch the currently-loaded page. So if the page is already loaded (or in
+   * case the constructor's fire-and-forget registration lost the race with a
+   * concurrent `page.goto`), we additionally `evaluate` the bundle directly.
+   *
+   * Safe to call multiple times; idempotent (re-assigns the same helpers).
+   *
+   * Callers that navigate right after construction should `await controller.init()`
+   * before `page.goto(...)` to guarantee helpers are present on the first page.
+   */
+  async init(): Promise<void> {
+    // 1. Ensure registration is in place for future navigations.
+    await this.initDOMScripts()
+    // 2. Ensure the CURRENT document has the helpers too. If the page has no
+    //    main document yet (just opened), evaluate may throw — ignore that.
+    try {
+      await this.page.evaluate(this.domBundleScript)
+    } catch {
+      /* page not ready yet — will be covered by evaluateOnNewDocument on goto */
+    }
+  }
+
+  /**
+   * Lazy guard used by getBrowserState() and other in-page calls: if the
+   * `__pageAgentUpdateTree` helper is missing from the current document,
+   * inject the bundle before proceeding. Cheap when helpers already exist
+   * (one tiny round-trip that returns immediately).
+   */
+  private async ensureHelpers(): Promise<void> {
+    const present = await this.page
+      .evaluate(() => typeof (window as any).__pageAgentUpdateTree === 'function')
+      .catch(() => false)
+    if (!present) {
+      await this.init()
+    }
   }
 
   // ===== Required: state queries =====
@@ -100,6 +142,11 @@ export class PuppeteerController implements IPageController {
     this.lastTimeUpdate = Date.now()
 
     const viewportExpansion = this.config.viewportExpansion ?? 0
+
+    // Defensive: if the helpers are missing (e.g. evaluateOnNewDocument lost
+    // a race, or a navigation happened between init and here), re-inject the
+    // bundle into the current document before calling it.
+    await this.ensureHelpers()
 
     const collected = await this.page.evaluate((ve) => {
       // Rebuild selectorMap + simplifiedHTML inside the page in one shot.

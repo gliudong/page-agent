@@ -1,0 +1,222 @@
+/**
+ * Node-side YAML task runner.
+ *
+ * Bridges the existing YAML test DSL (the same format consumed by the
+ * browser-side `PageAgent.runTest`) to the Puppeteer-driven `PageAgentCore`,
+ * so a `demo.yaml` file can be executed end-to-end from Node — no browser
+ * extension required.
+ *
+ * Pipeline (mirrors `PageAgent.runTest`, packages/page-agent/src/PageAgent.ts):
+ *   read yaml → parseTestSpec → launch browser → page.goto →
+ *   new PuppeteerController → new PageAgentCore → register testing tools →
+ *   testSpecToPrompt → agent.execute → historyToReport → cleanup
+ *
+ * @see docs/yaml-test-dsl-spec.md for the YAML schema
+ * @see demo.yaml at repo root for a worked example
+ */
+import {
+  PageAgentCore,
+  assert,
+  historyToReport,
+  parseTestSpec,
+  query,
+  testSpecToPrompt,
+  wait_for_condition,
+} from '@page-agent/core'
+import type { HistoricalEvent, TestReport, TestSpec } from '@page-agent/core'
+import { readFileSync } from 'node:fs'
+import puppeteer from 'puppeteer'
+
+import { PuppeteerController } from './PuppeteerController'
+
+/** LLM endpoint configuration. Required: baseURL + model. */
+export interface RunYamlTaskLlmConfig {
+  baseURL: string
+  model: string
+  apiKey?: string
+}
+
+/**
+ * Puppeteer launch options exposed by the runner.
+ * Defaults to `{ headless: true }`. Pass `executablePath` to point at a
+ * system Chrome when puppeteer's bundled Chromium is unavailable.
+ */
+export interface RunYamlTaskLaunchOptions {
+  headless?: boolean
+  executablePath?: string
+  devtools?: boolean
+  /** Pass `null` to use the natural viewport size (puppeteer default). */
+  defaultViewport?: null
+  /** Extra chrome flags, e.g. `['--no-sandbox']`. */
+  args?: string[]
+}
+
+/** Agent-level options forwarded to PageAgentCore. */
+export interface RunYamlTaskAgentOptions {
+  maxSteps?: number
+  language?: 'en-US' | 'zh-CN'
+  stepDelay?: number
+}
+
+export interface RunYamlTaskControllerOptions {
+  /** -1 = full page, 0 = viewport only, positive = expand by N px. */
+  viewportExpansion?: number
+}
+
+export interface RunYamlTaskOptions {
+  /**
+   * Path to a YAML file. Mutually exclusive with `yaml`; exactly one is required.
+   */
+  file?: string
+  /**
+   * YAML content as a string. Mutually exclusive with `file`.
+   */
+  yaml?: string
+  /** LLM configuration (required). */
+  llm: RunYamlTaskLlmConfig
+  /** Browser launch options. Default: `{ headless: true }`. */
+  launch?: RunYamlTaskLaunchOptions
+  /** Agent tuning options. */
+  agent?: RunYamlTaskAgentOptions
+  /** PuppeteerController options. */
+  controller?: RunYamlTaskControllerOptions
+  /**
+   * Extra wait after `page.goto` before handing control to the agent, in ms.
+   * Gives SPAs time to render. Default 1000.
+   */
+  navigateWaitMs?: number
+}
+
+export interface RunYamlTaskResult {
+  /** Structured test report (same shape as browser-side `runTest`). */
+  report: TestReport
+  /** Raw agent history events for custom post-processing. */
+  rawHistory: HistoricalEvent[]
+}
+
+/**
+ * Execute a YAML test task file with a Puppeteer-driven PageAgent.
+ *
+ * The runner owns the full browser lifecycle: it launches puppeteer, navigates
+ * to `spec.web.url` (if any), runs the agent, and closes the browser in a
+ * `finally` block — even on failure.
+ *
+ * @throws if neither `file` nor `yaml` is provided, or if the YAML fails validation.
+ *
+ * @example
+ * ```ts
+ * import { runYamlTask } from '@page-agent/puppeteer-controller'
+ *
+ * const { report } = await runYamlTask({
+ *   file: './demo.yaml',
+ *   llm: {
+ *     baseURL: process.env.LLM_BASE_URL!,
+ *     model: process.env.LLM_MODEL_NAME!,
+ *     apiKey: process.env.LLM_API_KEY,
+ *   },
+ *   launch: { headless: false },
+ * })
+ * console.log(report.summary)
+ * ```
+ */
+export async function runYamlTask(options: RunYamlTaskOptions): Promise<RunYamlTaskResult> {
+  // 1. Resolve YAML content
+  if (!options.file && !options.yaml) {
+    throw new Error('runYamlTask: either `file` or `yaml` must be provided.')
+  }
+  if (options.file && options.yaml) {
+    throw new Error('runYamlTask: `file` and `yaml` are mutually exclusive.')
+  }
+  const yamlContent = options.file ? readFileSync(options.file, 'utf8') : options.yaml!
+
+  // 2. Parse + validate
+  const parseResult = parseTestSpec(yamlContent)
+  if (!parseResult.success || !parseResult.spec) {
+    throw new Error(`Invalid test DSL: ${parseResult.errors?.join(', ')}`)
+  }
+  const spec: TestSpec = parseResult.spec
+
+  // 3. Launch browser — default headless. Omit executablePath when not set so
+  //    puppeteer falls back to its bundled Chromium.
+  const launchOpts = options.launch ?? {}
+  const launchArgs: Parameters<typeof puppeteer.launch>[0] = {
+    headless: launchOpts.headless ?? true,
+    defaultViewport: launchOpts.defaultViewport ?? null,
+    args: launchOpts.args,
+  }
+  if (launchOpts.executablePath) {
+    launchArgs.executablePath = launchOpts.executablePath
+  }
+  if (launchOpts.devtools) {
+    launchArgs.devtools = true
+  }
+
+  const browser = await puppeteer.launch(launchArgs)
+
+  try {
+    const page = await browser.newPage()
+
+    // 4. Construct controller AND await init() BEFORE navigating.
+    //    `evaluateOnNewDocument` only fires on the *next* navigation, so it
+    //    must be registered before `page.goto` runs. If we navigated first,
+    //    the first page would load without `window.__pageAgent*` and the
+    //    agent's first observation would crash with
+    //    `__pageAgentUpdateTree is not a function`.
+    const controller = new PuppeteerController(page, options.controller ?? {})
+    await controller.init()
+
+    // 5. Navigate — the agent has no `navigate` tool, so the runner performs
+    //    the initial `page.goto` for `spec.web.url`. This satisfies the
+    //    "Navigate to:" line that `testSpecToPrompt` emits. Because init()
+    //    registered the bundle via evaluateOnNewDocument, the helpers will be
+    //    present on this freshly-loaded document.
+    if (spec.web?.url) {
+      await page.goto(spec.web.url, { waitUntil: 'domcontentloaded' })
+      const waitMs = options.navigateWaitMs ?? 1000
+      if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs))
+    }
+
+    // 6. Construct agent
+    const agent = new PageAgentCore({
+      baseURL: options.llm.baseURL,
+      model: options.llm.model,
+      apiKey: options.llm.apiKey ?? '',
+      language: options.agent?.language,
+      maxSteps: options.agent?.maxSteps,
+      stepDelay: options.agent?.stepDelay,
+      pageController: controller,
+    })
+
+    // 7. Register testing tools (parity with PageAgent.runTest:147-150).
+    //    Without these, aiAssert / aiQuery / aiWaitFor steps would have no
+    //    backing tool and the agent could not satisfy them.
+    agent.tools.set('assert', assert)
+    agent.tools.set('query', query)
+    agent.tools.set('wait_for_condition', wait_for_condition)
+
+    try {
+      // 8. DSL → natural-language prompt
+      const prompt = testSpecToPrompt(spec)
+
+      // 9. Execute
+      const result = await agent.execute(prompt)
+
+      // 10. History → structured report
+      const report = historyToReport(result.history, spec)
+
+      return { report, rawHistory: result.history }
+    } finally {
+      // 11. Dispose agent (does NOT close the browser — we do that below).
+      try {
+        agent.dispose()
+      } catch {
+        /* swallow: best-effort cleanup */
+      }
+    }
+  } finally {
+    // 12. Always close the browser, even on error.
+    await browser.close().catch(() => {
+      /* swallow: best-effort cleanup */
+    })
+  }
+}

@@ -16,6 +16,9 @@ dist
 dist-ssr
 *.local
 
+# transient bundles from dev scripts (e.g. puppeteer-controller/scripts/run-demo.mjs)
+.tmp
+
 # Editor directories and files
 # .vscode/*
 # !.vscode/extensions.json

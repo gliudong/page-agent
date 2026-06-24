@@ -1,0 +1,105 @@
+# @page-agent/puppeteer-controller
+
+Node.js [`IPageController`][ipc] implementation backed by [Puppeteer][pptr], plus a high-level YAML task runner. Lets you drive [page-agent][pa] against a real browser from a Node script or CI pipeline — no browser extension required.
+
+Part of the [page-agent][pa] monorepo. See [`docs/puppeteer-hybrid-architecture.md`](../../docs/puppeteer-hybrid-architecture.md) for the architecture.
+
+## Install
+
+```bash
+npm install @page-agent/puppeteer-controller puppeteer
+```
+
+Puppeteer (`^22`) is a peer runtime dependency — install it alongside this package.
+
+## Quick start — run a YAML task
+
+```ts
+import { runYamlTask } from '@page-agent/puppeteer-controller'
+
+const { report } = await runYamlTask({
+  file: './demo.yaml',
+  llm: {
+    baseURL: process.env.LLM_BASE_URL!,
+    model: process.env.LLM_MODEL_NAME!,
+    apiKey: process.env.LLM_API_KEY,
+  },
+  launch: { headless: false }, // default is headless: true
+})
+
+console.log(report.summary)
+```
+
+The YAML format is the same one consumed by the browser-side `PageAgent.runTest` — see [`docs/yaml-test-dsl-spec.md`](../../docs/yaml-test-dsl-spec.md) for the full schema. A worked example lives at the repo root: [`demo.yaml`](../../demo.yaml).
+
+### Environment variables
+
+The runner itself takes config via the `llm` option, but the example script (`scripts/run-demo.mjs`) follows the convention used elsewhere in the repo:
+
+| Variable         | Required | Description                       |
+| ---------------- | -------- | --------------------------------- |
+| `LLM_BASE_URL`   | yes      | LLM API base URL                  |
+| `LLM_MODEL_NAME` | yes      | Model name                        |
+| `LLM_API_KEY`    | no       | API key (omit for local providers)|
+| `CHROME_PATH`    | no       | Override Chrome executable path   |
+| `HEADED`         | no       | `1` to run with a visible browser |
+
+### Run the bundled example
+
+```bash
+LLM_BASE_URL=... LLM_MODEL_NAME=... LLM_API_KEY=... \
+  node packages/puppeteer-controller/scripts/run-demo.mjs
+```
+
+## API
+
+### `runYamlTask(options): Promise<RunYamlTaskResult>`
+
+Executes a YAML test spec end-to-end in a Puppeteer-launched browser. Owns the full browser lifecycle (launch → navigate → run → close), so callers don't manage puppeteer directly.
+
+**`RunYamlTaskOptions`**
+
+| Field           | Type                       | Description                                                            |
+| --------------- | -------------------------- | ---------------------------------------------------------------------- |
+| `file`          | `string`                   | Path to a YAML file. Mutually exclusive with `yaml`.                   |
+| `yaml`          | `string`                   | YAML content as a string. Mutually exclusive with `file`.              |
+| `llm`           | `{ baseURL, model, apiKey? }` | LLM endpoint config (required).                                    |
+| `launch`        | `{ headless?, executablePath?, ... }` | Puppeteer launch options. Default `{ headless: true }`.  |
+| `agent`         | `{ maxSteps?, language?, stepDelay? }` | Agent tuning. `maxSteps` defaults to 40.                |
+| `controller`    | `{ viewportExpansion? }`   | `-1` full page, `0` viewport only (default), positive = expand N px.   |
+| `navigateWaitMs`| `number`                   | Extra wait after `page.goto` for SPA render. Default `1000`.           |
+
+**Returns** `{ report: TestReport, rawHistory: HistoricalEvent[] }`.
+
+The runner registers the `assert` / `query` / `wait_for_condition` testing tools (mirroring `PageAgent.runTest`), so `aiAssert` / `aiQuery` / `aiWaitFor` steps in the YAML work out of the box.
+
+### `PuppeteerController`
+
+Lower-level: implements [`IPageController`][ipc] over a Puppeteer `Page`. Use this directly when you want to manage the browser yourself and drive `PageAgentCore` manually.
+
+```ts
+import puppeteer from 'puppeteer'
+import { PuppeteerController } from '@page-agent/puppeteer-controller'
+import { PageAgentCore } from '@page-agent/core'
+
+const browser = await puppeteer.launch({ headless: false })
+const page = await browser.newPage()
+await page.goto('https://example.com')
+
+const controller = new PuppeteerController(page)
+const agent = new PageAgentCore({
+  baseURL: '...', model: '...', apiKey: '...',
+  pageController: controller,
+})
+
+const result = await agent.execute('Fill in the form and submit')
+await browser.close()
+```
+
+**Constructor:** `new PuppeteerController(page: Page, config?: { viewportExpansion?, domBundlePath? })`
+
+The controller injects a prebuilt DOM extraction bundle via `page.evaluateOnNewDocument`, so `window.__pageAgent*` helpers survive every navigation. The bundle path is resolved automatically from `@page-agent/page-controller/dom-bundle-path` — build it first with `npm run build` in `packages/page-controller`.
+
+[pa]: https://github.com/alibaba/page-agent
+[pptr]: https://pptr.dev/
+[ipc]: https://github.com/alibaba/page-agent/blob/main/packages/page-controller/src/IPageController.ts
