@@ -49,6 +49,23 @@ export interface RunYamlTaskLaunchOptions {
   defaultViewport?: null
   /** Extra chrome flags, e.g. `['--no-sandbox']`. */
   args?: string[]
+  /**
+   * Path to an existing Chrome user data directory, e.g.
+   * `~/Library/Application Support/Google/Chrome`. Combined with
+   * `profileDirectory`, lets the agent reuse a logged-in profile (cookies,
+   * sessions, extensions). When set, `headless` defaults to `false` — Chrome
+   * refuses to start headless against a profile already in use, and profile
+   * data can corrupt under headless.
+   *
+   * ⚠️ Close the regular Chrome that uses this profile first, or pass a COPY
+   * of the user data dir — Chrome locks the profile while running.
+   */
+  userDataDir?: string
+  /**
+   * Subfolder name under `userDataDir`, e.g. `Profile 1` / `Default`.
+   * Required to target a named profile (e.g. "JCLocal"); omit to use Default.
+   */
+  profileDirectory?: string
 }
 
 /** Agent-level options forwarded to PageAgentCore. */
@@ -139,10 +156,28 @@ export async function runYamlTask(options: RunYamlTaskOptions): Promise<RunYamlT
   // 3. Launch browser — default headless. Omit executablePath when not set so
   //    puppeteer falls back to its bundled Chromium.
   const launchOpts = options.launch ?? {}
+
+  // When reusing an existing Chrome profile, Chrome refuses to start headless
+  // against a profile (and the user almost always wants to see it). Default
+  // to headed unless the caller explicitly forces headless.
+  const usingProfile = Boolean(launchOpts.userDataDir)
+  const headless = launchOpts.headless ?? (usingProfile ? false : true)
+
+  // Translate profile reuse into Chrome flags. We pass --user-data-dir as a
+  // CLI arg (NOT puppeteer's `userDataDir` launch option, which would create
+  // a fresh empty dir and ignore the existing profile).
+  const extraArgs: string[] = [...(launchOpts.args ?? [])]
+  if (launchOpts.userDataDir) {
+    extraArgs.push(`--user-data-dir=${launchOpts.userDataDir}`)
+    if (launchOpts.profileDirectory) {
+      extraArgs.push(`--profile-directory=${launchOpts.profileDirectory}`)
+    }
+  }
+
   const launchArgs: Parameters<typeof puppeteer.launch>[0] = {
-    headless: launchOpts.headless ?? true,
+    headless,
     defaultViewport: launchOpts.defaultViewport ?? null,
-    args: launchOpts.args,
+    args: extraArgs,
   }
   if (launchOpts.executablePath) {
     launchArgs.executablePath = launchOpts.executablePath

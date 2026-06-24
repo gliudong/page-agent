@@ -42,6 +42,7 @@ The runner itself takes config via the `llm` option, but the example script (`sc
 | `LLM_MODEL_NAME` | yes      | Model name                        |
 | `LLM_API_KEY`    | no       | API key (omit for local providers)|
 | `CHROME_PATH`    | no       | Override Chrome executable path   |
+| `CHROME_PROFILE` | no       | Run inside an existing profile by name (e.g. `JCLocal`) or dir (e.g. `Profile 1`) |
 | `HEADED`         | no       | `1` to run with a visible browser |
 
 ### Run the bundled example
@@ -64,7 +65,7 @@ Executes a YAML test spec end-to-end in a Puppeteer-launched browser. Owns the f
 | `file`          | `string`                   | Path to a YAML file. Mutually exclusive with `yaml`.                   |
 | `yaml`          | `string`                   | YAML content as a string. Mutually exclusive with `file`.              |
 | `llm`           | `{ baseURL, model, apiKey? }` | LLM endpoint config (required).                                    |
-| `launch`        | `{ headless?, executablePath?, ... }` | Puppeteer launch options. Default `{ headless: true }`.  |
+| `launch`        | `{ headless?, executablePath?, userDataDir?, profileDirectory?, ... }` | Puppeteer launch options. Default `{ headless: true }`. Pass `userDataDir` + `profileDirectory` to reuse a logged-in Chrome profile (cookies/sessions); this forces headed mode. ⚠️ Close the regular Chrome using that profile first.  |
 | `agent`         | `{ maxSteps?, language?, stepDelay? }` | Agent tuning. `maxSteps` defaults to 40.                |
 | `controller`    | `{ viewportExpansion? }`   | `-1` full page, `0` viewport only (default), positive = expand N px.   |
 | `navigateWaitMs`| `number`                   | Extra wait after `page.goto` for SPA render. Default `1000`.           |

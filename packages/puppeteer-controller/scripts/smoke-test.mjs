@@ -153,7 +153,7 @@ async function main() {
   const { default: puppeteer } = await import('puppeteer')
   const browser = await puppeteer.launch({
     executablePath: exe,
-    headless: 'new',
+    headless: false, // 显示浏览器窗口，便于观察测试过程
     args: ['--no-sandbox', '--disable-setuid-sandbox'],
   })
 

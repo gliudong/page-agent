@@ -6,11 +6,23 @@
  *     node packages/puppeteer-controller/scripts/run-demo.mjs [path/to/demo.yaml]
  *
  * Environment:
- *   LLM_BASE_URL   — LLM API base URL (required)
- *   LLM_MODEL_NAME — model name (required)
- *   LLM_API_KEY    — API key (optional for local providers)
- *   CHROME_PATH    — override Chrome executable (optional; falls back to puppeteer's bundled one)
- *   HEADED         — set to "1" to run with a visible browser
+ *   LLM_BASE_URL       — LLM API base URL (required)
+ *   LLM_MODEL_NAME     — model name (required)
+ *   LLM_API_KEY        — API key (optional for local providers)
+ *   CHROME_PATH        — override Chrome executable (optional; falls back to bundled)
+ *   HEADED             — set to "1" to run with a visible browser
+ *   CHROME_PROFILE     — run inside an existing Chrome profile, by name (e.g.
+ *                        "JCLocal") or directory (e.g. "Profile 1"). Reuses the
+ *                        profile's cookies/sessions. The profile is COPIED to
+ *                        a temp dir by default (Chrome blocks remote debugging
+ *                        on its default user-data dir, and the copy avoids
+ *                        SingletonLock conflicts with a running Chrome).
+ *   CHROME_PROFILE_NO_COPY — set to "1" with CHROME_PROFILE to use the original
+ *                        profile dir directly (no copy). Only works if
+ *                        CHROME_USER_DATA_DIR is a NON-default location and the
+ *                        regular Chrome using it is closed.
+ *   CHROME_USER_DATA_DIR — override the Chrome user-data dir (default:
+ *                        ~/Library/Application Support/Google/Chrome on macOS)
  *
  * The script bundles the TS source with esbuild on the fly (Node 20 has no
  * native TS loader), then calls the real runYamlTask() — same approach as the
@@ -33,6 +45,102 @@ function requireEnv(name) {
     process.exit(1)
   }
   return v
+}
+
+// Default Chrome user-data directory on macOS. Override via CHROME_USER_DATA_DIR.
+const CHROME_USER_DATA_DIR =
+  process.env.CHROME_USER_DATA_DIR ||
+  `${process.env.HOME}/Library/Application Support/Google/Chrome`
+
+/**
+ * Resolve a profile name (e.g. "JCLocal") or directory (e.g. "Profile 1",
+ * "Default") to its directory name under CHROME_USER_DATA_DIR.
+ *
+ * Reads Chrome's "Local State" info_cache, which maps "Profile N" → human
+ * name. If the input already looks like a profile dir, it's returned as-is.
+ *
+ * Returns the resolved directory name (caller pairs it with userDataDir).
+ */
+async function resolveProfileByName(input) {
+  // Looks like a directory already ("Profile 1", "Default") → use directly.
+  if (/^(Profile \d+|Default)$/i.test(input)) {
+    return { resolveProfileDir: input }
+  }
+  const statePath = join(CHROME_USER_DATA_DIR, 'Local State')
+  if (!existsSync(statePath)) {
+    console.warn(`⚠ Could not find Chrome "Local State" at ${statePath}; using "${input}" as-is.`)
+    return { resolveProfileDir: input }
+  }
+  const cache = JSON.parse(readFileSync(statePath, 'utf8'))
+  const infoCache = cache?.profile?.info_cache ?? {}
+  for (const [dir, info] of Object.entries(infoCache)) {
+    if (info?.name === input) return { resolveProfileDir: dir }
+  }
+  console.warn(`⚠ Profile name "${input}" not found in Local State; using it as a directory name.`)
+  return { resolveProfileDir: input }
+}
+
+/**
+ * Copy a Chrome profile into a temp user-data dir so the agent can run against
+ * a logged-in profile WITHOUT closing the regular Chrome (which locks the
+ * original profile via SingletonLock).
+ *
+ * Strategy: create a fresh user-data dir skeleton, then `cp -R` the specific
+ * profile dir + the "Default" shared assets (Local State, First Run, etc.).
+ * We intentionally skip large/unnecessary caches (Code Cache, GPUCache,
+ * Service Worker) to keep the copy fast.
+ *
+ * Returns the temp userDataDir + profileDirectory to pass to puppeteer.
+ */
+async function copyProfileToTmp(srcUserDataDir, profileDirectory) {
+  const { cpSync, mkdirSync, rmSync, existsSync: exists } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const dest = join(tmpdir(), `pa-profile-${profileDirectory}-${process.pid}`)
+  rmSync(dest, { recursive: true, force: true })
+  mkdirSync(dest, { recursive: true })
+
+  const srcProfile = join(srcUserDataDir, profileDirectory)
+  if (!exists(srcProfile)) {
+    throw new Error(`Profile source not found: ${srcProfile}`)
+  }
+
+  // Skip lists — caches/locks that bloat the copy or break under copy.
+  const skip = new Set([
+    'Cache',
+    'Code Cache',
+    'GPUCache',
+    'Service Worker',
+    'GrShaderCache',
+    'GraphiteDawnCache',
+    'ShaderCache',
+    'blob_storage',
+    'Session Storage', // copy would resurrect stale sessions; let agent re-auth
+    'SingletonLock',
+    'SingletonCookie',
+    'SingletonSocket',
+    'LOCK',
+  ])
+  const filter = (s) => {
+    const base = s.split('/').pop()
+    return !skip.has(base)
+  }
+
+  // Copy the chosen profile dir.
+  cpSync(srcProfile, join(dest, profileDirectory), { recursive: true, filter })
+  // Copy top-level shared files Chrome needs to recognize the user-data dir.
+  for (const shared of ['Local State', 'First Run']) {
+    const s = join(srcUserDataDir, shared)
+    if (exists(s)) {
+      try {
+        cpSync(s, join(dest, shared))
+      } catch {
+        /* best effort */
+      }
+    }
+  }
+
+  console.log(`   📋 Copied profile to ${dest}`)
+  return { userDataDir: dest, profileDirectory }
 }
 
 async function main() {
@@ -142,7 +250,37 @@ async function main() {
   const launch = { headless: false }
   if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH
 
-  console.log(`🌐 Browser: ${headed ? 'headed' : 'headless'}`)
+  // Optional: run inside an existing Chrome profile by name (e.g. "JCLocal")
+  // or directory (e.g. "Profile 1" / "Default"). Resolves the name → dir
+  // via Chrome's "Local State" so callers don't need to know "Profile N".
+  //
+  // Implementation note: we ALWAYS copy the profile into a temp user-data dir
+  // (the default Chrome user-data dir refuses remote debugging — Chrome prints
+  // "DevTools remote debugging requires a non-default data directory" and
+  // puppeteer times out after 30s waiting for the WS endpoint). Copying also
+  // sidesteps the SingletonLock conflict with a running regular Chrome.
+  //
+  // Set CHROME_PROFILE_NO_COPY=1 to skip the copy and use the original dir
+  // directly — only works if you point CHROME_USER_DATA_DIR at a NON-default
+  // location AND the regular Chrome using it is closed.
+  const profile = process.env.CHROME_PROFILE
+  if (profile) {
+    const { resolveProfileDir } = await resolveProfileByName(profile)
+    if (process.env.CHROME_PROFILE_NO_COPY === '1') {
+      launch.userDataDir = CHROME_USER_DATA_DIR
+      launch.profileDirectory = resolveProfileDir
+      console.log(`👤 Chrome profile: ${profile} → ${resolveProfileDir} (no copy)`)
+      console.log(`   ⚠️ Requires non-default CHROME_USER_DATA_DIR + regular Chrome closed`)
+    } else {
+      const copied = await copyProfileToTmp(CHROME_USER_DATA_DIR, resolveProfileDir)
+      launch.userDataDir = copied.userDataDir
+      launch.profileDirectory = copied.profileDirectory
+      console.log(`👤 Chrome profile: ${profile} → copy at ${copied.userDataDir}`)
+    }
+  }
+
+  const effectiveHeaded = launch.userDataDir ? true : headed
+  console.log(`🌐 Browser: ${effectiveHeaded ? 'headed' : 'headless'}`)
   console.log('\n▶ Running demo.yaml...\n')
 
   const { report, rawHistory } = await runYamlTask({

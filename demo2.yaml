@@ -1,0 +1,13 @@
+web:
+  url: https://cn.bing.com/
+tasks:
+  - name: 正常流程：搜索今日天气
+    flow:
+      - aiWaitFor: 必应首页已完全加载
+        timeout: 10000
+      - aiInput: 搜索输入框
+        value: "今日天气"
+      - aiTap: 搜索按钮
+      - aiWaitFor: 搜索结果页面已加载
+        timeout: 10000
+      - aiAssert: 搜索结果中显示天气相关信息
