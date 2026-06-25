@@ -1,6 +1,6 @@
 {
     "name": "@page-test/recorder",
-    "version": "1.5.11",
+    "version": "1.0.0",
     "type": "module",
     "main": "./dist/lib/recorder.js",
     "module": "./dist/lib/recorder.js",
@@ -41,7 +41,7 @@
         "postpublish": "node -e \"['LICENSE'].forEach(f=>{try{require('fs').unlinkSync(f)}catch{}})\""
     },
     "dependencies": {
-        "@page-test/page-controller": "*"
+        "@page-test/page-controller": "1.0.0"
     },
     "devDependencies": {
         "vitest": "^2.0.0"

@@ -1,7 +1,7 @@
 {
     "name": "@page-test/mcp",
     "private": false,
-    "version": "1.8.2",
+    "version": "1.0.0",
     "type": "module",
     "bin": {
         "page-agent-mcp": "src/index.js"

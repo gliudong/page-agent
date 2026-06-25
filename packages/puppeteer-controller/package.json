@@ -1,6 +1,6 @@
 {
     "name": "@page-test/puppeteer-controller",
-    "version": "0.0.1",
+    "version": "1.0.0",
     "type": "module",
     "main": "./src/index.ts",
     "types": "./src/index.ts",
@@ -51,8 +51,8 @@
         "postpublish": "node ../../scripts/post-publish.js"
     },
     "dependencies": {
-        "@page-test/core": "1.8.2",
-        "@page-test/page-controller": "1.8.2",
+        "@page-test/core": "1.0.0",
+        "@page-test/page-controller": "1.0.0",
         "puppeteer": "^22.0.0"
     },
     "devDependencies": {
