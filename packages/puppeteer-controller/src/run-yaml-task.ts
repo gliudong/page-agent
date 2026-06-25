@@ -102,6 +102,18 @@ export interface RunYamlTaskOptions {
    * Gives SPAs time to render. Default 1000.
    */
   navigateWaitMs?: number
+  /**
+   * AbortSignal to cancel the task. When aborted, the agent loop stops and
+   * the browser is closed in the finally block. The returned promise rejects
+   * with an AbortError.
+   */
+  signal?: AbortSignal
+  /** Called on each status change: 'idle' | 'running' | 'completed' | 'error'. */
+  onStatus?: (status: string) => void
+  /** Called on each new/updated history event (agent step appended). */
+  onHistory?: (history: HistoricalEvent[]) => void
+  /** Called on transient activity (thinking / executing tool / retry / error). */
+  onActivity?: (activity: unknown) => void
 }
 
 export interface RunYamlTaskResult {
@@ -222,6 +234,26 @@ export async function runYamlTask(options: RunYamlTaskOptions): Promise<RunYamlT
       pageController: controller,
     })
 
+    // 6.5 Wire event callbacks (statuschange / historychange / activity).
+    //    These forward PageAgentCore's EventTarget events to the caller's
+    //    callbacks so a GUI (e.g. Electron renderer) can show live progress.
+    if (options.onStatus) {
+      agent.addEventListener('statuschange', () => options.onStatus!(agent.status))
+    }
+    if (options.onHistory) {
+      agent.addEventListener('historychange', () => options.onHistory!([...agent.history]))
+    }
+    if (options.onActivity) {
+      agent.addEventListener('activity', (e) => options.onActivity!((e as CustomEvent).detail))
+    }
+
+    // 6.6 AbortSignal: check before execute + listen for abort during execute.
+    //    PageAgentCore doesn't natively accept AbortSignal, so we check it
+    //    before starting and race the execute against the abort event.
+    if (options.signal?.aborted) {
+      throw new DOMException('Task aborted before start', 'AbortError')
+    }
+
     // 7. Register testing tools (parity with PageAgent.runTest:147-150).
     //    Without these, aiAssert / aiQuery / aiWaitFor steps would have no
     //    backing tool and the agent could not satisfy them.
@@ -233,8 +265,20 @@ export async function runYamlTask(options: RunYamlTaskOptions): Promise<RunYamlT
       // 8. DSL → natural-language prompt
       const prompt = testSpecToPrompt(spec)
 
-      // 9. Execute
-      const result = await agent.execute(prompt)
+      // 9. Execute — race against abort signal if provided
+      let result
+      if (options.signal) {
+        // When aborted, stop the agent (it breaks the Re-Act loop) and reject.
+        const abortPromise = new Promise<never>((_, reject) => {
+          options.signal!.addEventListener('abort', () => {
+            agent.stop()
+            reject(new DOMException('Task aborted', 'AbortError'))
+          })
+        })
+        result = await Promise.race([agent.execute(prompt), abortPromise])
+      } else {
+        result = await agent.execute(prompt)
+      }
 
       // 10. History → structured report
       const report = historyToReport(result.history, spec)

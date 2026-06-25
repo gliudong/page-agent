@@ -1,0 +1,20 @@
+{
+    "extends": "../../../tsconfig.base.json",
+    "compilerOptions": {
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "target": "es2025",
+        "lib": ["ESNext", "DOM", "DOM.Iterable"],
+        "types": ["node"],
+        "outDir": "../dist-electron",
+        "rootDir": ".",
+        "tsBuildInfoFile": "./node_modules/.tmp/electron.tsbuildinfo",
+        "noEmit": false,
+        "allowImportingTsExtensions": false,
+        "declaration": false,
+        "sourceMap": true,
+        "skipLibCheck": true
+    },
+    "include": ["./**/*.ts", "../src/**/*.d.ts"],
+    "exclude": ["../dist", "../dist-electron", "../node_modules"]
+}

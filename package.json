@@ -6,6 +6,7 @@
     "workspaces": [
         "packages/page-controller",
         "packages/puppeteer-controller",
+        "packages/desktop",
         "packages/recorder",
         "packages/ui",
         "packages/llms",

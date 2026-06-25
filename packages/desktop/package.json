@@ -1,0 +1,32 @@
+{
+    "name": "@page-test/desktop",
+    "version": "0.0.1",
+    "description": "Electron desktop app for running YAML tasks with page-agent",
+    "type": "module",
+    "private": true,
+    "main": "dist-electron/main.js",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build && tsc -p electron/tsconfig.json",
+        "dev:electron": "vite build && tsc -p electron/tsconfig.json && electron .",
+        "typecheck": "tsc --noEmit -p electron/tsconfig.json && tsc --noEmit"
+    },
+    "dependencies": {
+        "@page-test/core": "1.0.0",
+        "@page-test/puppeteer-controller": "1.0.0",
+        "electron-store": "^10.0.0",
+        "puppeteer-core": "^22.0.0",
+        "react": "^19.2.6",
+        "react-dom": "^19.2.6"
+    },
+    "devDependencies": {
+        "@types/react": "^19.2.0",
+        "@types/react-dom": "^19.2.0",
+        "@vitejs/plugin-react": "^6.0.0",
+        "electron": "^33.0.0",
+        "electron-builder": "^25.0.0",
+        "tailwindcss": "^4.3.0",
+        "typescript": "^6.0.2",
+        "vite": "^8.0.0"
+    }
+}

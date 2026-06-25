@@ -18,6 +18,7 @@
         "packages/llms/src/**/*",
         "packages/page-controller/src/**/*",
         "packages/puppeteer-controller/src/**/*",
+        "packages/desktop/src/**/*",
         "packages/ui/src/**/*",
         "packages/core/src/**/*",
         "packages/page-agent/src/**/*",
