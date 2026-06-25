@@ -3,7 +3,7 @@
  * backed by a Puppeteer `Page`.
  *
  * Architecture:
- * - A prebuilt IIFE bundle (`dom-bundle.js` from @page-agent/page-controller)
+ * - A prebuilt IIFE bundle (`dom-bundle.js` from @page-test/page-controller)
  *   is read once at construction and re-injected on every navigation via
  *   `page.evaluateOnNewDocument`. Inside the page context it exposes
  *   `window.__pageAgent*` helpers (updateTree / getElementByIndex /
@@ -24,13 +24,13 @@ import type {
   IPageController,
   ScrollHorizontallyOptions,
   ScrollOptions,
-} from '@page-agent/page-controller'
-import { buildBrowserState } from '@page-agent/page-controller'
+} from '@page-test/page-controller'
+import { buildBrowserState } from '@page-test/page-controller'
 // Build artifact: single-file IIFE that installs window.__pageAgent*.
 // Exposed via the "./dom-bundle-path" subpath in page-controller's package.json.
 // The path resolves to a .js file — importing it with a default import yields
 // its resolved path string (node-style asset path).
-import domBundlePath from '@page-agent/page-controller/dom-bundle-path'
+import domBundlePath from '@page-test/page-controller/dom-bundle-path'
 import { readFileSync } from 'node:fs'
 import type { KeyInput, Page } from 'puppeteer'
 
@@ -43,7 +43,7 @@ export interface PuppeteerControllerConfig {
   viewportExpansion?: number
   /**
    * Override the path to the dom-bundle.js IIFE (testing/diagnostics).
-   * Defaults to the path resolved from `@page-agent/page-controller/dom-bundle-path`.
+   * Defaults to the path resolved from `@page-test/page-controller/dom-bundle-path`.
    */
   domBundlePath?: string
 }

@@ -37,7 +37,7 @@ export default defineConfig({
         'zod',
         'zod/v4',
         // all the internal packages
-        /^@page-agent\//,
+        /^@page-test\//,
       ],
     },
     minify: false,

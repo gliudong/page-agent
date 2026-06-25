@@ -16,7 +16,7 @@
 
 ### 架构设计
 
-采用**独立包架构**，创建 `@page-agent/recorder` 包：
+采用**独立包架构**，创建 `@page-test/recorder` 包：
 
 ```
 packages/recorder/
@@ -132,7 +132,7 @@ class NavigationMonitor {
 
 **修改内容**:
 ```typescript
-import { ActionRecorder } from '@page-agent/recorder'
+import { ActionRecorder } from '@page-test/recorder'
 
 export class PageAgent extends PageAgentCore {
   panel: Panel
@@ -426,8 +426,8 @@ npm run dev:demo
 - `pageController.getPageInfo()` - 获取页面信息
 
 **可复用的 Core 工具**:
-- `@page-agent/core/src/utils.ts` - 通用工具函数
-- `@page-agent/core/src/tools/` - 工具系统模式
+- `@page-test/core/src/utils.ts` - 通用工具函数
+- `@page-test/core/src/tools/` - 工具系统模式
 
 ### 参考实现
 

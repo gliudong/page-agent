@@ -64,7 +64,7 @@ class AIIntentRecognizer {
 ```
 
 **实现要点**：
-- 复用现有 `@page-agent/llms` 包
+- 复用现有 `@page-test/llms` 包
 - 设计专门的prompt模板
 - 支持中英文意图识别
 - 降级策略：LLM失败时使用关键词匹配

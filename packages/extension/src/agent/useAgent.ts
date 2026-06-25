@@ -7,8 +7,8 @@ import type {
   ExecutionResult,
   HistoricalEvent,
   SupportedLanguage,
-} from '@page-agent/core'
-import type { LLMConfig } from '@page-agent/llms'
+} from '@page-test/core'
+import type { LLMConfig } from '@page-test/llms'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { MultiPageAgent } from './MultiPageAgent'

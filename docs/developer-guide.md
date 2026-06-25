@@ -29,8 +29,8 @@ This is a **monorepo** with npm workspaces.
 Published packages:
 
 - **Page Agent** (`packages/page-agent/`) - Main entry with built-in UI Panel (npm: `page-agent`)
-- **MCP** (`packages/mcp/`) - MCP server for browser control via Page Agent extension (npm: `@page-agent/mcp`)
-- **Core** (`packages/core/`) - Core agent logic without UI (npm: `@page-agent/core`)
+- **MCP** (`packages/mcp/`) - MCP server for browser control via Page Agent extension (npm: `@page-test/mcp`)
+- **Core** (`packages/core/`) - Core agent logic without UI (npm: `@page-test/core`)
 - **LLMs** (`packages/llms/`) - LLM client with reflection-before-action mental model
 - **Page Controller** (`packages/page-controller/`) - DOM operations and visual feedback, independent of LLM
 - **UI** (`packages/ui/`) - Panel and i18n, decoupled from PageAgent
@@ -66,7 +66,7 @@ If your AI assistant does not support [AGENTS.md](https://agents.md/). Add an al
     LLM_MODEL_NAME="qwen3:14b"
     ```
 
-    > @see https://alibaba.github.io/page-agent/docs/features/models#ollama for configuration
+    > @see https://YOUR_GITHUB_USER.github.io/page-agent/docs/features/models#ollama for configuration
 
 - **Restart the dev server** to load new env vars
 - If not provided, the demo will use the free testing proxy by default. By using it, you agree to its [terms](./terms-and-privacy.md).

@@ -1,5 +1,5 @@
-import type { IntentType } from '@page-agent/recorder'
-import type { AIIntentResult, IntentLabel, RecordedEvent } from '@page-agent/recorder'
+import type { IntentType } from '@page-test/recorder'
+import type { AIIntentResult, IntentLabel, RecordedEvent } from '@page-test/recorder'
 
 import { createTaskCard } from './TaskCard.js'
 
@@ -7,7 +7,7 @@ import styles from './RecordingPanel.module.css'
 
 /**
  * Local TaskCard type to avoid circular dependency
- * This matches the TaskCard type from @page-agent/recorder
+ * This matches the TaskCard type from @page-test/recorder
  */
 interface TaskCardData {
   id: string

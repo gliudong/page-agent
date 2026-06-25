@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://alibaba.github.io/page-agent/sitemap.xml
+Sitemap: https://YOUR_GITHUB_USER.github.io/page-agent/sitemap.xml

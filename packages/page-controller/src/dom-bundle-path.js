@@ -1,7 +1,7 @@
 // Resolved path to the DOM injection IIFE bundle.
 //
 // This shim exists so that `import domBundlePath from
-// '@page-agent/page-controller/dom-bundle-path'` returns the bundle's file
+// '@page-test/page-controller/dom-bundle-path'` returns the bundle's file
 // path as a STRING — it must NOT execute the bundle (the IIFE touches `window`
 // and crashes under Node). The subpath export in package.json points here.
 //

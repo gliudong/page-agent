@@ -5,11 +5,11 @@ How to extend `PageAgent` with custom Panel functionality.
 ## Base Pattern
 
 ```typescript
-import { type AgentConfig, PageAgentCore } from '@page-agent/core'
-import { PageController, type PageControllerConfig } from '@page-agent/page-controller'
-import { Panel } from '@page-agent/ui'
+import { type AgentConfig, PageAgentCore } from '@page-test/core'
+import { PageController, type PageControllerConfig } from '@page-test/page-controller'
+import { Panel } from '@page-test/ui'
 
-export * from '@page-agent/core'
+export * from '@page-test/core'
 
 export type PageAgentConfig = AgentConfig & PageControllerConfig
 
@@ -39,7 +39,7 @@ Directly replace the panel in your subclass:
 
 ```typescript
 import { PageAgent } from 'page-agent'
-import { Panel } from '@page-agent/ui'
+import { Panel } from '@page-test/ui'
 
 class MyPageAgent extends PageAgent {
   declare panel: MyCustomPanel  // Override type
@@ -60,7 +60,7 @@ class MyPageAgent extends PageAgent {
 Create a custom panel that extends the base Panel:
 
 ```typescript
-import { Panel, type PanelConfig, type PanelAgentAdapter } from '@page-agent/ui'
+import { Panel, type PanelConfig, type PanelAgentAdapter } from '@page-test/ui'
 
 interface MyPanelConfig extends PanelConfig {
   showDebugInfo?: boolean

@@ -37,7 +37,7 @@ const SPA_ROUTES = [
   'docs/advanced/security-permissions',
 ]
 
-const SITE_URL = 'https://alibaba.github.io/page-agent'
+const SITE_URL = 'https://YOUR_GITHUB_USER.github.io/page-agent'
 
 function spaRoutes() {
   return {

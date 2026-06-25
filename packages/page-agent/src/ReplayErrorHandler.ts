@@ -1,4 +1,4 @@
-import type { RecordedEvent } from '@page-agent/recorder'
+import type { RecordedEvent } from '@page-test/recorder'
 
 import styles from './RecordingPanel.module.css'
 

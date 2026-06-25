@@ -23,7 +23,7 @@ import { defineConfig } from 'vite'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-console.log(chalk.cyan(`📦 Building @page-agent/page-controller DOM injection bundle`))
+console.log(chalk.cyan(`📦 Building @page-test/page-controller DOM injection bundle`))
 
 export default defineConfig({
   clearScreen: false,

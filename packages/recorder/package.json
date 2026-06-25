@@ -1,5 +1,5 @@
 {
-    "name": "@page-agent/recorder",
+    "name": "@page-test/recorder",
     "version": "1.5.11",
     "type": "module",
     "main": "./dist/lib/recorder.js",
@@ -27,10 +27,10 @@
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "https://github.com/alibaba/page-agent.git",
+        "url": "https://github.com/YOUR_GITHUB_USER/page-agent.git",
         "directory": "packages/recorder"
     },
-    "homepage": "https://alibaba.github.io/page-agent/",
+    "homepage": "https://YOUR_GITHUB_USER.github.io/page-agent/",
     "scripts": {
         "build": "vite build",
         "test": "vitest",
@@ -41,7 +41,7 @@
         "postpublish": "node -e \"['LICENSE'].forEach(f=>{try{require('fs').unlinkSync(f)}catch{}})\""
     },
     "dependencies": {
-        "@page-agent/page-controller": "*"
+        "@page-test/page-controller": "*"
     },
     "devDependencies": {
         "vitest": "^2.0.0"

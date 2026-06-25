@@ -2,9 +2,9 @@ import type {
   EventExecutionResult,
   RecordedEvent,
   TaskCard as TaskCardData,
-} from '@page-agent/recorder'
-import { ReplayEngine } from '@page-agent/recorder'
-import { ReplayVisualizer } from '@page-agent/recorder'
+} from '@page-test/recorder'
+import { ReplayEngine } from '@page-test/recorder'
+import { ReplayVisualizer } from '@page-test/recorder'
 
 import { type ReplayAction, createReplayControls } from './ReplayControls.js'
 

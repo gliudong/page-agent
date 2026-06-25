@@ -54,7 +54,7 @@ let hasChanges = !!versionArg
  * Check if a dependency name is a page-agent internal package
  */
 function isInternalPackage(name) {
-  return name === 'page-agent' || name.startsWith('@page-agent/')
+  return name === '@page-test/page-agent' || name.startsWith('@page-test/')
 }
 
 /**

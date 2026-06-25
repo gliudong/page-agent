@@ -31,7 +31,7 @@ export default function QuickStart() {
                 <>
                   该 Demo CDN 使用了免费的测试 LLM API，使用即表示您同意其
                   <a
-                    href="https://github.com/alibaba/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
+                    href="https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline"
@@ -43,7 +43,7 @@ export default function QuickStart() {
                 <>
                   This demo CDN uses our free testing LLM API. By using it you agree to the{' '}
                   <a
-                    href="https://github.com/alibaba/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
+                    href="https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline"
@@ -91,9 +91,9 @@ export default function QuickStart() {
             {isZh ? '📦 NPM 安装（推荐）' : '📦 NPM Install (Recommended)'}
           </h3>
           <CodeEditor
-            code={`// npm install page-agent
+            code={`// npm install @page-test/page-agent
 
-import { PageAgent } from 'page-agent'`}
+import { PageAgent } from '@page-test/page-agent'`}
             language="bash"
           />
         </div>

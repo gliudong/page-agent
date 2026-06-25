@@ -2,10 +2,10 @@
  * CLI Tool for PageAgent Recorder
  *
  * Usage:
- *   npx @page-agent/recorder replay <file.json>
- *   npx @page-agent/recorder replay <file.json> --max-attempts 5
- *   npx @page-agent/recorder --version
- *   npx @page-agent/recorder --help
+ *   npx @page-test/recorder replay <file.json>
+ *   npx @page-test/recorder replay <file.json> --max-attempts 5
+ *   npx @page-test/recorder --version
+ *   npx @page-test/recorder --help
  */
 import { ActionRecorder } from './ActionRecorder.js'
 import type { ReplayConfig } from './types.js'
@@ -30,7 +30,7 @@ function showHelp(): void {
 PageAgent Recorder CLI - Replay recorded user actions
 
 USAGE:
-  npx @page-agent/recorder replay <file> [options]
+  npx @page-test/recorder replay <file> [options]
 
 COMMANDS:
   replay <file>    Replay actions from a JSON recording file
@@ -45,22 +45,22 @@ OPTIONS:
 
 EXAMPLES:
   # Replay a recording file
-  npx @page-agent/recorder replay recording.json
+  npx @page-test/recorder replay recording.json
 
   # Replay with custom retry settings
-  npx @page-agent/recorder replay recording.json --max-attempts 5 --retry-delay 1000
+  npx @page-test/recorder replay recording.json --max-attempts 5 --retry-delay 1000
 
   # Replay with fail-fast mode
-  npx @page-agent/recorder replay recording.json --fail-fast
+  npx @page-test/recorder replay recording.json --fail-fast
 
   # Show version
-  npx @page-agent/recorder --version
+  npx @page-test/recorder --version
 
 FOR BROWSER USE:
   The CLI tool is primarily for Node.js environments.
   For browser usage, use the ActionRecorder API directly:
 
-  import { ActionRecorder } from '@page-agent/recorder'
+  import { ActionRecorder } from '@page-test/recorder'
   const recorder = new ActionRecorder()
   recorder.start()
   // ... perform actions
@@ -207,7 +207,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     case 'replay': {
       if (!options.file && args[0] !== 'replay') {
         console.error('❌ Error: No file specified')
-        console.log('Run "npx @page-agent/recorder --help" for usage')
+        console.log('Run "npx @page-test/recorder --help" for usage')
         process.exit(1)
       }
       const filePath = args.find((arg) => !arg.startsWith('--')) || options.file
@@ -220,7 +220,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     default:
       if (command) {
         console.error(`❌ Error: Unknown command "${command}"`)
-        console.log('Run "npx @page-agent/recorder --help" for usage')
+        console.log('Run "npx @page-test/recorder --help" for usage')
       } else {
         showHelp()
       }

@@ -7,7 +7,7 @@ import { defineConfig } from 'vite'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-console.log(chalk.cyan(`📦 Building @page-agent/puppeteer-controller`))
+console.log(chalk.cyan(`📦 Building @page-test/puppeteer-controller`))
 
 export default defineConfig({
   clearScreen: false,
@@ -35,9 +35,9 @@ export default defineConfig({
     rollupOptions: {
       // Externalize everything that should resolve from the consumer's
       // node_modules at runtime: puppeteer, Node built-ins, and all
-      // @page-agent/* workspace deps (core, page-controller). The
-      // `dom-bundle-path` subpath is covered by the @page-agent/ regex.
-      external: ['puppeteer', 'node:fs', 'node:os', 'node:path', /^@page-agent\//],
+      // @page-test/* workspace deps (core, page-controller). The
+      // `dom-bundle-path` subpath is covered by the @page-test/ regex.
+      external: ['puppeteer', 'node:fs', 'node:os', 'node:path', /^@page-test\//],
     },
     minify: false,
     sourcemap: true,

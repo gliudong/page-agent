@@ -8,20 +8,20 @@ import {
   query,
   testSpecToPrompt,
   wait_for_condition,
-} from '@page-agent/core'
-import { PageController, type PageControllerConfig } from '@page-agent/page-controller'
+} from '@page-test/core'
+import { PageController, type PageControllerConfig } from '@page-test/page-controller'
 import {
   ActionRecorder,
   type ExportFormat,
   type RecordedEvent,
   type ReplayConfig,
   type ReplayResult,
-} from '@page-agent/recorder'
-import { type PanelConfig } from '@page-agent/ui'
+} from '@page-test/recorder'
+import { type PanelConfig } from '@page-test/ui'
 
 import { RecordingPanel } from './RecordingPanel'
 
-export * from '@page-agent/core'
+export * from '@page-test/core'
 export { RecordingPanel } from './RecordingPanel'
 
 export type PageAgentConfig = AgentConfig & PageControllerConfig & Omit<PanelConfig, 'language'>

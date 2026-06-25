@@ -1,4 +1,4 @@
-import type { ReplayProgress } from '@page-agent/recorder'
+import type { ReplayProgress } from '@page-test/recorder'
 
 /**
  * ReplayProgressTracker - Track and display replay progress

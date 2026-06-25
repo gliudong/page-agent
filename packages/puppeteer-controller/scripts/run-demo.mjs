@@ -7,16 +7,16 @@
  * This monorepo is "source-first": every package's dev `main`/`exports` points
  * at `src/*.ts`, and core's source uses Vite-only `?raw` markdown imports.
  * Node 20 can neither load `.ts` nor understand `?raw`. So even the *built*
- * `dist/puppeteer-controller.js` — which externalizes `@page-agent/core` —
+ * `dist/puppeteer-controller.js` — which externalizes `@page-test/core` —
  * fails at runtime because Node resolves that specifier to core's `.ts` source.
  *
- * The bridge below bundles `src/index.ts` ONCE, aliasing the two `@page-agent/*`
+ * The bridge below bundles `src/index.ts` ONCE, aliasing the two `@page-test/*`
  * workspace deps onto their prebuilt dist (where `.md?raw` is already inlined
  * and there's no `.ts` to load). The result is a self-contained ESM file the
  * demo can `import` normally. This is ~15 lines and only runs at script start.
  *
  * For PUBLISHED consumption (CI, end users), none of this is needed: a normal
- * `import { runYamlTask } from '@page-agent/puppeteer-controller'` works because
+ * `import { runYamlTask } from '@page-test/puppeteer-controller'` works because
  * npm ships the built dist and the workspace symlinks are gone.
  * ────────────────────────────────────────────────────────────────────────────
  *
@@ -111,7 +111,7 @@ function copyProfileToTmp(srcUserDataDir, profileDirectory) {
   return dest
 }
 
-// ── esbuild bridge: bundle src once, aliasing @page-agent/* to prebuilt dist ──
+// ── esbuild bridge: bundle src once, aliasing @page-test/* to prebuilt dist ──
 // Necessary because this monorepo is source-first (dev `main` → src/*.ts +
 // Vite-only `?raw` imports), which Node 20 can't load directly. See header.
 async function loadRunYamlTask() {
@@ -125,16 +125,16 @@ async function loadRunYamlTask() {
   const remapPlugin = {
     name: 'remap-workspace-deps',
     setup(b) {
-      // @page-agent/core → built dist (markdown prompt already inlined)
-      b.onResolve({ filter: /^@page-agent\/core$/ }, () => ({
+      // @page-test/core → built dist (markdown prompt already inlined)
+      b.onResolve({ filter: /^@page-test\/core$/ }, () => ({
         path: join(REPO, 'packages/core/dist/esm/page-agent-core.js'),
       }))
-      // @page-agent/page-controller → built dist (DOM-free lib)
-      b.onResolve({ filter: /^@page-agent\/page-controller$/ }, () => ({
+      // @page-test/page-controller → built dist (DOM-free lib)
+      b.onResolve({ filter: /^@page-test\/page-controller$/ }, () => ({
         path: join(REPO, 'packages/page-controller/dist/lib/page-controller.js'),
       }))
-      // @page-agent/page-controller/dom-bundle-path → virtual string export
-      b.onResolve({ filter: /^@page-agent\/page-controller\/dom-bundle-path$/ }, () => ({
+      // @page-test/page-controller/dom-bundle-path → virtual string export
+      b.onResolve({ filter: /^@page-test\/page-controller\/dom-bundle-path$/ }, () => ({
         path: 'virtual-bundle-path',
         namespace: 'bundle-path',
       }))

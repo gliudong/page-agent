@@ -22,8 +22,8 @@ import {
   query,
   testSpecToPrompt,
   wait_for_condition,
-} from '@page-agent/core'
-import type { HistoricalEvent, TestReport, TestSpec } from '@page-agent/core'
+} from '@page-test/core'
+import type { HistoricalEvent, TestReport, TestSpec } from '@page-test/core'
 import { readFileSync } from 'node:fs'
 import puppeteer from 'puppeteer'
 
@@ -122,7 +122,7 @@ export interface RunYamlTaskResult {
  *
  * @example
  * ```ts
- * import { runYamlTask } from '@page-agent/puppeteer-controller'
+ * import { runYamlTask } from '@page-test/puppeteer-controller'
  *
  * const { report } = await runYamlTask({
  *   file: './demo.yaml',

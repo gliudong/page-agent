@@ -3,8 +3,8 @@
  * Copyright (C) 2026 SimonLuvRamen
  * All rights reserved.
  */
-import { InvokeError, LLM, type Tool } from '@page-agent/llms'
-import type { BrowserState, IPageController } from '@page-agent/page-controller'
+import { InvokeError, LLM, type Tool } from '@page-test/llms'
+import type { BrowserState, IPageController } from '@page-test/page-controller'
 import chalk from 'chalk'
 import * as z from 'zod/v4'
 

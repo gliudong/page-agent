@@ -1,4 +1,4 @@
-# @page-agent/puppeteer-controller
+# @page-test/puppeteer-controller
 
 Node.js [`IPageController`][ipc] implementation backed by [Puppeteer][pptr], plus a high-level YAML task runner. Lets you drive [page-agent][pa] against a real browser from a Node script or CI pipeline — no browser extension required.
 
@@ -7,7 +7,7 @@ Part of the [page-agent][pa] monorepo. See [`docs/puppeteer-hybrid-architecture.
 ## Install
 
 ```bash
-npm install @page-agent/puppeteer-controller puppeteer
+npm install @page-test/puppeteer-controller puppeteer
 ```
 
 Puppeteer (`^22`) is a peer runtime dependency — install it alongside this package.
@@ -15,7 +15,7 @@ Puppeteer (`^22`) is a peer runtime dependency — install it alongside this pac
 ## Quick start — run a YAML task
 
 ```ts
-import { runYamlTask } from '@page-agent/puppeteer-controller'
+import { runYamlTask } from '@page-test/puppeteer-controller'
 
 const { report } = await runYamlTask({
   file: './demo.yaml',
@@ -45,7 +45,7 @@ LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL_NAME=qwen3:14b \
   node packages/puppeteer-controller/example/verify-published.mjs
 ```
 
-The example itself is what you'd copy into your own project after `npm install @page-agent/puppeteer-controller` — see its header for all options (`CHROME_PATH`, `HEADED`, custom task yaml).
+The example itself is what you'd copy into your own project after `npm install @page-test/puppeteer-controller` — see its header for all options (`CHROME_PATH`, `HEADED`, custom task yaml).
 
 ### Environment variables
 
@@ -95,8 +95,8 @@ Lower-level: implements [`IPageController`][ipc] over a Puppeteer `Page`. Use th
 
 ```ts
 import puppeteer from 'puppeteer'
-import { PuppeteerController } from '@page-agent/puppeteer-controller'
-import { PageAgentCore } from '@page-agent/core'
+import { PuppeteerController } from '@page-test/puppeteer-controller'
+import { PageAgentCore } from '@page-test/core'
 
 const browser = await puppeteer.launch({ headless: false })
 const page = await browser.newPage()
@@ -114,8 +114,8 @@ await browser.close()
 
 **Constructor:** `new PuppeteerController(page: Page, config?: { viewportExpansion?, domBundlePath? })`
 
-The controller injects a prebuilt DOM extraction bundle via `page.evaluateOnNewDocument`, so `window.__pageAgent*` helpers survive every navigation. The bundle path is resolved automatically from `@page-agent/page-controller/dom-bundle-path` — build it first with `npm run build` in `packages/page-controller`.
+The controller injects a prebuilt DOM extraction bundle via `page.evaluateOnNewDocument`, so `window.__pageAgent*` helpers survive every navigation. The bundle path is resolved automatically from `@page-test/page-controller/dom-bundle-path` — build it first with `npm run build` in `packages/page-controller`.
 
-[pa]: https://github.com/alibaba/page-agent
+[pa]: https://github.com/YOUR_GITHUB_USER/page-agent
 [pptr]: https://pptr.dev/
-[ipc]: https://github.com/alibaba/page-agent/blob/main/packages/page-controller/src/IPageController.ts
+[ipc]: https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/packages/page-controller/src/IPageController.ts

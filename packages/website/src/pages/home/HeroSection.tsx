@@ -1,4 +1,4 @@
-import type { PageAgent as PageAgentType } from 'page-agent'
+import type { PageAgent as PageAgentType } from '@page-test/page-agent'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'wouter'
 
@@ -15,7 +15,7 @@ import {
 } from '../../constants'
 import { useLanguage } from '../../i18n/context'
 
-let pageAgentModule: Promise<typeof import('page-agent')> | null = null
+let pageAgentModule: Promise<typeof import('@page-test/page-agent')> | null = null
 
 function getInjection(useCN?: boolean) {
   const cdn = useCN ? CDN_DEMO_CN_URL : CDN_DEMO_URL
@@ -59,7 +59,7 @@ export default function HeroSection() {
 
   const [ready, setReady] = useState(false)
   useEffect(() => {
-    pageAgentModule ??= import('page-agent')
+    pageAgentModule ??= import('@page-test/page-agent')
     pageAgentModule.then(() => setReady(true))
   }, [])
 
@@ -233,7 +233,7 @@ export default function HeroSection() {
                           <>
                             使用免费测试 LLM API，点击执行即表示您同意
                             <a
-                              href="https://github.com/alibaba/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
+                              href="https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
                               target="_blank"
                               rel="noopener noreferrer"
                               className="underline"
@@ -245,7 +245,7 @@ export default function HeroSection() {
                           <>
                             Powered by free testing LLM API. By clicking Run you agree to the{' '}
                             <a
-                              href="https://github.com/alibaba/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
+                              href="https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
                               target="_blank"
                               rel="noopener noreferrer"
                               className="underline"
@@ -326,7 +326,7 @@ export default function HeroSection() {
                               <span>
                                 使用免费测试 LLM API，使用即表示同意
                                 <a
-                                  href="https://github.com/alibaba/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
+                                  href="https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-yellow-700 dark:text-yellow-300 underline"
@@ -338,7 +338,7 @@ export default function HeroSection() {
                               <span>
                                 Uses free testing LLM API. By using you agree to the{' '}
                                 <a
-                                  href="https://github.com/alibaba/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
+                                  href="https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-yellow-700 dark:text-yellow-300 underline"

@@ -25,11 +25,11 @@ export default defineConfig(() => ({
   },
   resolve: {
     alias: {
-      '@page-agent/page-controller': resolve(__dirname, '../page-controller/src/PageController.ts'),
-      '@page-agent/recorder': resolve(__dirname, '../recorder/src/index.ts'),
-      '@page-agent/llms': resolve(__dirname, '../llms/src/index.ts'),
-      '@page-agent/core': resolve(__dirname, '../core/src/PageAgentCore.ts'),
-      '@page-agent/ui': resolve(__dirname, '../ui/src/index.ts'),
+      '@page-test/page-controller': resolve(__dirname, '../page-controller/src/PageController.ts'),
+      '@page-test/recorder': resolve(__dirname, '../recorder/src/index.ts'),
+      '@page-test/llms': resolve(__dirname, '../llms/src/index.ts'),
+      '@page-test/core': resolve(__dirname, '../core/src/PageAgentCore.ts'),
+      '@page-test/ui': resolve(__dirname, '../ui/src/index.ts'),
     },
   },
   build: {

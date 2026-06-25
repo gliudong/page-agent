@@ -20,21 +20,21 @@
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "https://github.com/alibaba/page-agent.git"
+        "url": "https://github.com/YOUR_GITHUB_USER/page-agent.git"
     },
-    "homepage": "https://alibaba.github.io/page-agent/",
+    "homepage": "https://YOUR_GITHUB_USER.github.io/page-agent/",
     "engines": {
         "node": "^22.13.0 || >=24",
         "npm": "^11.6.3"
     },
     "scripts": {
-        "start": "npm run dev --workspace=@page-agent/website",
-        "dev:ext": "npm run dev -w @page-agent/ext",
+        "start": "npm run dev --workspace=@page-test/website",
+        "dev:ext": "npm run dev -w @page-test/ext",
         "dev:demo": "npm run dev:demo --workspace=page-agent",
         "build": "node scripts/build.js",
         "build:libs": "node scripts/build-libs.js",
-        "build:website": "npm run build:website --workspace=@page-agent/website",
-        "build:ext": "npm run zip -w @page-agent/ext",
+        "build:website": "npm run build:website --workspace=@page-test/website",
+        "build:ext": "npm run zip -w @page-test/ext",
         "version": "node scripts/sync-version.js",
         "postpublish": "npm run postpublish --workspaces --if-present",
         "typecheck": "tsc --noEmit -p tsconfig.typecheck.json && tsc --noEmit -p packages/extension/tsconfig.json",

@@ -146,7 +146,7 @@ export class PageController extends EventTarget implements IPageController {
 
 ```typescript
 // 第7行，修改导入
-import type { BrowserState, IPageController } from '@page-agent/page-controller'
+import type { BrowserState, IPageController } from '@page-test/page-controller'
 
 // 第30行，修改类型定义
 export type PageAgentCoreConfig = AgentConfig & { pageController: IPageController }
@@ -162,12 +162,12 @@ readonly pageController: IPageController
 **package.json**:
 ```json
 {
-  "name": "@page-agent/puppeteer-controller",
+  "name": "@page-test/puppeteer-controller",
   "version": "0.0.1",
   "type": "module",
   "main": "src/index.ts",
   "dependencies": {
-    "@page-agent/page-controller": "workspace:*",
+    "@page-test/page-controller": "workspace:*",
     "puppeteer": "^22.0.0"
   },
   "devDependencies": {
@@ -193,10 +193,10 @@ import type {
   ElementDetails,
   ScrollOptions,
   ScrollHorizontallyOptions,
-} from '@page-agent/page-controller'
-import { buildBrowserState } from '@page-agent/page-controller'
+} from '@page-test/page-controller'
+import { buildBrowserState } from '@page-test/page-controller'
 // dom-bundle 构建产物路径（见 Step 4d-4 的 exports 配置）
-import domBundlePath from '@page-agent/page-controller/dom-bundle-path'
+import domBundlePath from '@page-test/page-controller/dom-bundle-path'
 
 export class PuppeteerController implements IPageController {
   private page: Page
@@ -612,7 +612,7 @@ export function buildBrowserState(input: BuildBrowserStateInput): BrowserState {
 
 #### Step 4d: 创建注入 bundle（采用路径 A：IIFE + `addScriptTag`）
 
-> **为什么选路径 A 而非路径 B**：审查发现扩展包 `RemotePageController.content.ts:4,20-28` 已经证明"`PageController` 类 bundle 进页面上下文、跨边界只回传字符串"是可行且稳定的模式——它通过 `import { PageController } from '@page-agent/page-controller'`（编译期 bundle 进 content script）+ `new PageController()` 在页面上下文里实例化。Puppeteer 没有 content script 隔离世界，最忠实的对应方案就是：**把同样的逻辑构建成一个自包含 IIFE，用 `page.addScriptTag` 注入，再用 `page.evaluate` 调用 `window.__pageAgent*`**。
+> **为什么选路径 A 而非路径 B**：审查发现扩展包 `RemotePageController.content.ts:4,20-28` 已经证明"`PageController` 类 bundle 进页面上下文、跨边界只回传字符串"是可行且稳定的模式——它通过 `import { PageController } from '@page-test/page-controller'`（编译期 bundle 进 content script）+ `new PageController()` 在页面上下文里实例化。Puppeteer 没有 content script 隔离世界，最忠实的对应方案就是：**把同样的逻辑构建成一个自包含 IIFE，用 `page.addScriptTag` 注入，再用 `page.evaluate` 调用 `window.__pageAgent*`**。
 >
 > **路径 B（直接传字符串给 `page.evaluate`）的问题**：`dom_tree/index.js` 本身就 1776 行，加上 `dom/index.ts` 的 wrapper，无法塞进单个 `page.evaluate` 的函数体里；即便用 `fs.readFileSync` 拼字符串，也丢失了 Vite/Rollup 的 tree-shaking 和模块解析。路径 A 复用现有打包基础设施，更可靠。
 
@@ -747,9 +747,9 @@ export default defineConfig({
 ```typescript
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-// dom-bundle 由 @page-agent/page-controller 构建产物提供
+// dom-bundle 由 @page-test/page-controller 构建产物提供
 // 通过 package.json 的 exports 暴露路径（见下方 4d-4）
-import domBundlePath from '@page-agent/page-controller/dom-bundle-path'
+import domBundlePath from '@page-test/page-controller/dom-bundle-path'
 
 export class PuppeteerController implements IPageController {
   private page: Page
@@ -793,7 +793,7 @@ export class PuppeteerController implements IPageController {
 ```json
 {
   "dependencies": {
-    "@page-agent/page-controller": "workspace:*",
+    "@page-test/page-controller": "workspace:*",
     "puppeteer": "^22.0.0"
   }
 }
@@ -853,8 +853,8 @@ await agent.execute('填写表单并提交')
 
 ```typescript
 import puppeteer from 'puppeteer'
-import { PuppeteerController } from '@page-agent/puppeteer-controller'
-import { PageAgentCore } from '@page-agent/core'
+import { PuppeteerController } from '@page-test/puppeteer-controller'
+import { PageAgentCore } from '@page-test/core'
 
 async function runAgent() {
   const browser = await puppeteer.launch({ headless: false })
@@ -890,7 +890,7 @@ runAgent()
 - `packages/page-controller/vite.config.dom-bundle.js` - dom-bundle 的 Vite IIFE 构建配置（Step 4d-2）
 
 ### 新建文件（puppeteer-controller 包内）
-- `packages/puppeteer-controller/package.json` - 新包配置（依赖 `@page-agent/page-controller` + `puppeteer`）
+- `packages/puppeteer-controller/package.json` - 新包配置（依赖 `@page-test/page-controller` + `puppeteer`）
 - `packages/puppeteer-controller/src/PuppeteerController.ts` - Puppeteer 实现（含 `readFileSync` 加载 bundle + `evaluateOnNewDocument` 注入）
 - `packages/puppeteer-controller/src/index.ts` - 导出
 
@@ -949,7 +949,7 @@ runAgent()
 
 ## 与 `packages/mcp/` 的关系（原计划未提及）
 
-`packages/mcp/`（`@page-agent/mcp`，1.8.2）已存在，提供 Node 侧 MCP server（`execute_task`/`get_status`/`stop_task`）。但它**不驱动浏览器**——靠用户已装的 Chrome 扩展 + WebSocket 桥（`hub-bridge.js` + `launcher.html`）。
+`packages/mcp/`（`@page-test/mcp`，1.8.2）已存在，提供 Node 侧 MCP server（`execute_task`/`get_status`/`stop_task`）。但它**不驱动浏览器**——靠用户已装的 Chrome 扩展 + WebSocket 桥（`hub-bridge.js` + `launcher.html`）。
 
 Puppeteer 模式与之**目标重叠、实现互补**：
 
@@ -961,5 +961,5 @@ Puppeteer 模式与之**目标重叠、实现互补**：
 - **选项 A（替代）**：让 MCP server 内部改用 `PuppeteerController`，废弃 `hub-bridge.js`/`launcher.html`。优点是去掉对扩展的依赖；缺点是失去用户自有 Chrome profile 的会话复用。
 - **选项 B（共存）**：两套传输并存，MCP 包暴露 `transport: 'extension' | 'puppeteer'` 选项。改动小，但维护两套通道。
 
-无论哪种，本次 Puppeteer 包的交付**不阻塞** MCP 包——`@page-agent/puppeteer-controller` 作为独立包先落地，MCP 侧的集成作为后续 issue 跟进。
+无论哪种，本次 Puppeteer 包的交付**不阻塞** MCP 包——`@page-test/puppeteer-controller` 作为独立包先落地，MCP 侧的集成作为后续 issue 跟进。
 

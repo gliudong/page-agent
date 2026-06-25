@@ -21,7 +21,7 @@
 - 导入 `RecordingPanel` 替代 `Panel`
 - 更新 `panel` 类型为 `RecordingPanel`
 - 导出 `RecordingPanel` 供外部使用
-- 添加 `@page-agent/recorder` 依赖到 package.json
+- 添加 `@page-test/recorder` 依赖到 package.json
 
 ### ✅ Phase 3: 恢复 Panel.ts 到纯净状态
 **文件:** `packages/ui/src/panel/Panel.ts`
@@ -40,7 +40,7 @@
 ### ✅ Phase 5: 创建 RecordingPanel 样式文件
 **文件:** `packages/page-agent/src/RecordingPanel.module.css`
 
-- 从 `@page-agent/ui` 复制所有录制相关样式
+- 从 `@page-test/ui` 复制所有录制相关样式
 - 包含录制按钮、事件计数器、导出对话框等样式
 - 添加必要的控制按钮和控件栏样式
 
@@ -55,7 +55,7 @@ packages/ui/src/panel/Panel.ts
 
 ### 之后（扩展模式）
 ```
-@page-agent/ui (纯净)
+@page-test/ui (纯净)
   └─ Panel.ts (仅基础 UI)
 
 page-agent (扩展)
@@ -73,18 +73,18 @@ page-agent (扩展)
 | `packages/page-agent/src/PageAgent.ts` | 修改 | 使用 RecordingPanel |
 | `packages/ui/src/panel/Panel.ts` | 清理 | 移除所有录制相关代码（~200行） |
 | `packages/ui/src/index.ts` | 修改 | 导出 PanelAgentAdapter |
-| `packages/page-agent/package.json` | 修改 | 添加 @page-agent/recorder 依赖 |
+| `packages/page-agent/package.json` | 修改 | 添加 @page-test/recorder 依赖 |
 
 ## 验证结果
 
 ✅ 所有包构建成功
 ```bash
 npm run build:libs
-# ✓ @page-agent/page-controller built
-# ✓ @page-agent/recorder built
-# ✓ @page-agent/ui built
-# ✓ @page-agent/llms built
-# ✓ @page-agent/core built
+# ✓ @page-test/page-controller built
+# ✓ @page-test/recorder built
+# ✓ @page-test/ui built
+# ✓ @page-test/llms built
+# ✓ @page-test/core built
 # ✓ page-agent built (ESM + IIFE)
 ```
 
@@ -102,7 +102,7 @@ npm run build:libs
 2. **符合开闭原则**：通过扩展而非修改来添加功能
 3. **更好的可维护性**：各模块职责单一，易于理解和维护
 4. **灵活的架构**：用户可以选择使用基础 Panel 或 RecordingPanel
-5. **纯净的 UI 包**：`@page-agent/ui` 保持轻量和无依赖
+5. **纯净的 UI 包**：`@page-test/ui` 保持轻量和无依赖
 
 ## 下一步
 

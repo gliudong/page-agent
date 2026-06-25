@@ -4,13 +4,13 @@
  * This example demonstrates how the new multi-strategy selector generation
  * improves robustness and handles various UI changes.
  */
-import { SelectorGenerator } from '@page-agent/recorder'
+import { SelectorGenerator } from '@page-test/recorder'
 import {
   filterUtilityClasses,
   getSemanticClasses,
   isUtilityClass,
   scoreSelectorStrategy,
-} from '@page-agent/recorder'
+} from '@page-test/recorder'
 
 // ============================================================================
 // Example 1: Basic Multi-Strategy Generation
@@ -316,7 +316,7 @@ export async function runMultiStrategyExamples() {
 if (typeof window !== 'undefined') {
   console.log('🌐 Running in browser environment')
   console.log('\nTo run examples, execute in console:')
-  console.log("  import { runMultiStrategyExamples } from '@page-agent/recorder/examples'")
+  console.log("  import { runMultiStrategyExamples } from '@page-test/recorder/examples'")
   console.log('  await runMultiStrategyExamples()')
 
   // Uncomment to auto-run:

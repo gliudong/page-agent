@@ -238,8 +238,8 @@ export default function CustomUIDocs() {
         </p>
         <CodeEditor
           language="typescript"
-          code={`import { PageAgentCore } from '@page-agent/core'
-import { PageController } from '@page-agent/page-controller'
+          code={`import { PageAgentCore } from '@page-test/core'
+import { PageController } from '@page-test/page-controller'
 
 // 1. Create PageController
 const pageController = new PageController({ enableMask: true })

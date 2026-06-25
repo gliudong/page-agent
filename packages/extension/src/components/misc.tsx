@@ -1,4 +1,4 @@
-import type { AgentStatus } from '@page-agent/core'
+import type { AgentStatus } from '@page-test/core'
 import { Motion } from 'ai-motion'
 import { BookOpen, Globe } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -119,7 +119,7 @@ export function EmptyState() {
       </div>
       <div className="flex items-center gap-3 mt-1 text-muted-foreground">
         <a
-          href="https://github.com/alibaba/page-agent"
+          href="https://github.com/YOUR_GITHUB_USER/page-agent"
           target="_blank"
           rel="noopener noreferrer"
           className="hover:text-foreground transition-colors"
@@ -130,7 +130,7 @@ export function EmptyState() {
           </svg>
         </a>
         <a
-          href="https://alibaba.github.io/page-agent/docs/features/chrome-extension"
+          href="https://YOUR_GITHUB_USER.github.io/page-agent/docs/features/chrome-extension"
           target="_blank"
           rel="noopener noreferrer"
           className="hover:text-foreground transition-colors"
@@ -139,7 +139,7 @@ export function EmptyState() {
           <BookOpen className="size-4" />
         </a>
         <a
-          href="https://alibaba.github.io/page-agent"
+          href="https://YOUR_GITHUB_USER.github.io/page-agent"
           target="_blank"
           rel="noopener noreferrer"
           className="hover:text-foreground transition-colors"

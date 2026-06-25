@@ -2,7 +2,7 @@
  * ────────────────────────────────────────────────────────────────────────────
  * Verify the PUBLISHED consumption path end-to-end — NO esbuild bridge.
  *
- * This script proves that `@page-agent/puppeteer-controller` can be consumed
+ * This script proves that `@page-test/puppeteer-controller` can be consumed
  * by plain Node exactly as an end user would after `npm install` from npm:
  * no bundler, no source-first workspace symlinks, no .ts anywhere.
  *
@@ -10,7 +10,7 @@
  * `publishConfig` promoted to top-level (mirroring scripts/pre-publish.js at
  * publish time), then a fresh throwaway project `npm install`s those staged
  * dirs as REAL dependencies, and a runner inside it imports via the bare
- * specifier `@page-agent/puppeteer-controller`.
+ * specifier `@page-test/puppeteer-controller`.
  *
  * (We stage rather than `npm pack` because `npm pack` does NOT run the
  * `prepublishOnly` hook that promotes publishConfig — a raw pack would ship
@@ -127,7 +127,7 @@ async function main() {
   })
 
   // 2. Pack staged dirs into tarballs. Critical: `npm install <local-dir>`
-  //    SYMLINKS the package, breaking @page-agent/* resolution from the
+  //    SYMLINKS the package, breaking @page-test/* resolution from the
   //    symlinked path. Packing to a tarball first forces npm to COPY on
   //    install, so node_modules resolution works normally.
   const tarballDir = join(tmpRoot, 'tarballs')
@@ -154,7 +154,7 @@ async function main() {
   )
 
   // 4. Install tarballs + puppeteer as REAL npm deps. Tarballs are COPIED
-  //    into node_modules (not symlinked), so @page-agent/* cross-deps resolve
+  //    into node_modules (not symlinked), so @page-test/* cross-deps resolve
   //    through node_modules normally — exactly like a real `npm install`.
   console.log(`\n📥 Installing tarballs into throwaway project: ${projDir}`)
   const installArgs = ['install', '--no-save', ...tarballs, 'puppeteer@^22']

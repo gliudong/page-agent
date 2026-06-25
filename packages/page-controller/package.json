@@ -1,5 +1,5 @@
 {
-    "name": "@page-agent/page-controller",
+    "name": "@page-test/page-controller",
     "version": "1.8.2",
     "type": "module",
     "main": "./src/PageController.ts",
@@ -43,10 +43,10 @@
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "https://github.com/alibaba/page-agent.git",
+        "url": "https://github.com/YOUR_GITHUB_USER/page-agent.git",
         "directory": "packages/page-controller"
     },
-    "homepage": "https://alibaba.github.io/page-agent/",
+    "homepage": "https://YOUR_GITHUB_USER.github.io/page-agent/",
     "scripts": {
         "build": "vite build && vite build --config vite.config.dom-bundle.js",
         "build:dom-bundle": "vite build --config vite.config.dom-bundle.js",

@@ -7,7 +7,7 @@ import { defineConfig } from 'vite'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-console.log(chalk.cyan(`📦 Building @page-agent/recorder`))
+console.log(chalk.cyan(`📦 Building @page-test/recorder`))
 
 export default defineConfig({
   clearScreen: false,
@@ -25,7 +25,7 @@ export default defineConfig({
     },
     outDir: resolve(__dirname, 'dist', 'lib'),
     rollupOptions: {
-      external: ['@page-agent/*'],
+      external: ['@page-test/*'],
       onwarn: function (message, handler) {
         if (message.code === 'EVAL') return
         handler(message)

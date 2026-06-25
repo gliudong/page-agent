@@ -8,8 +8,8 @@
  * 4. Handling errors and retries
  * 5. Working with recordings from files
  */
-import { ActionRecorder } from '@page-agent/recorder'
-import type { ReplayConfig } from '@page-agent/recorder'
+import { ActionRecorder } from '@page-test/recorder'
+import type { ReplayConfig } from '@page-test/recorder'
 
 // ============================================================================
 // Example 1: Basic Recording and Replay

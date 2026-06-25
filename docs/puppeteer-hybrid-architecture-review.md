@@ -177,7 +177,7 @@ if (navigation && ...) { ... } else {
 
 - **接口抽象方向正确**：`PageAgentCoreConfig.pageController`（`PageAgentCore.ts:30`）和成员（`PageAgentCore.ts:67`）都硬编码为具体类 `PageController`，扩展被迫 `as any`。提取 `IPageController` 是真痛点的真解。
 - **core 用的是 `import type`**（`PageAgentCore.ts:7`），改成接口类型**完全不影响运行时**，纯类型层重构，向后兼容。
-- **新包独立**：`@page-agent/puppeteer-controller` 作为独立 workspace 包，不污染 `page-controller`，符合 `AGENTS.md` 的模块边界原则。
+- **新包独立**：`@page-test/puppeteer-controller` 作为独立 workspace 包，不污染 `page-controller`，符合 `AGENTS.md` 的模块边界原则。
 - **向后兼容声明成立**：浏览器模式（`PageAgent` 走 `new PageController`，`PageAgent.ts:34`）完全不受影响。
 
 ---
@@ -186,7 +186,7 @@ if (navigation && ...) { ... } else {
 
 ### 7. 与现有 `packages/mcp/` 的关系
 
-`packages/mcp/` 已存在（`@page-agent/mcp`，1.8.2），提供 Node 侧 MCP server（`execute_task`/`get_status`/`stop_task`）。但它**不驱动浏览器**——靠用户已装的 Chrome 扩展 + WebSocket 桥（`hub-bridge.js` + `launcher.html`）。
+`packages/mcp/` 已存在（`@page-test/mcp`，1.8.2），提供 Node 侧 MCP server（`execute_task`/`get_status`/`stop_task`）。但它**不驱动浏览器**——靠用户已装的 Chrome 扩展 + WebSocket 桥（`hub-bridge.js` + `launcher.html`）。
 
 Puppeteer 模式与之**目标重叠、实现互补**：
 

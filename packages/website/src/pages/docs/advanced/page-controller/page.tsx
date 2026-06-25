@@ -28,7 +28,7 @@ export default function PageControllerDocs() {
         </p>
         <CodeEditor
           language="typescript"
-          code={`import { PageAgent } from 'page-agent'
+          code={`import { PageAgent } from '@page-test/page-agent'
 
 const agent = new PageAgent({
   baseURL: 'https://api.openai.com/v1',
@@ -47,8 +47,8 @@ const agent = new PageAgent({
         </p>
         <CodeEditor
           language="typescript"
-          code={`import { PageAgentCore } from '@page-agent/core'
-import { PageController } from '@page-agent/page-controller'
+          code={`import { PageAgentCore } from '@page-test/core'
+import { PageController } from '@page-test/page-controller'
 
 const pageController = new PageController({
   enableMask: true,
@@ -270,8 +270,8 @@ const agent = new PageAgentCore({
         </p>
         <CodeEditor
           language="typescript"
-          code={`import { PageAgentCore } from '@page-agent/core'
-import type { PageController } from '@page-agent/page-controller'
+          code={`import { PageAgentCore } from '@page-test/core'
+import type { PageController } from '@page-test/page-controller'
 
 class PuppeteerPageController implements PageController {
   async getBrowserState() { /* ... */ }

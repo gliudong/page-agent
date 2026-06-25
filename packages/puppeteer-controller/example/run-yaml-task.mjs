@@ -1,16 +1,16 @@
 /**
- * Out-of-the-box example: run a YAML task with @page-agent/puppeteer-controller.
+ * Out-of-the-box example: run a YAML task with @page-test/puppeteer-controller.
  *
  * ────────────────────────────────────────────────────────────────────────────
  * # What this is
  *
  * The minimal, copy-pasteable template for using runYamlTask(). This is the
- * code you'd put in your own project after `npm install @page-agent/puppeteer-controller`.
+ * code you'd put in your own project after `npm install @page-test/puppeteer-controller`.
  * It shows the entire public API surface in ~15 lines.
  *
  * # How to run it in THIS repo
  *
- * This monorepo is "source-first": the bare specifier '@page-agent/puppeteer-controller'
+ * This monorepo is "source-first": the bare specifier '@page-test/puppeteer-controller'
  * resolves to src/*.ts during dev, which Node can't load. So to RUN this example
  * locally, use verify-published.mjs — it stages the packages as if published,
  * installs them into a throwaway project, and runs a copy of this example there:
@@ -19,7 +19,7 @@
  *   LLM_BASE_URL=... LLM_MODEL_NAME=... \
  *     node packages/puppeteer-controller/example/verify-published.mjs [task.yaml]
  *
- * Or, in your own project after `npm install @page-agent/puppeteer-controller`:
+ * Or, in your own project after `npm install @page-test/puppeteer-controller`:
  *
  *   LLM_BASE_URL=... LLM_MODEL_NAME=... node run-yaml-task.mjs [task.yaml]
  *
@@ -40,7 +40,7 @@
  *   HEADED          — optional. "1" to show the browser window (default: headless).
  * ────────────────────────────────────────────────────────────────────────────
  */
-import { runYamlTask } from '@page-agent/puppeteer-controller'
+import { runYamlTask } from '@page-test/puppeteer-controller'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

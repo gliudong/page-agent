@@ -10,7 +10,7 @@
 - 避免核心包依赖具体的重放实现
 
 #### 2. 可复用性
-- `@page-agent/recorder` 可以独立使用
+- `@page-test/recorder` 可以独立使用
 - 不依赖 PageAgentCore，可以在其他项目中使用
 - CLI 工具可以直接使用 recorder 包
 
@@ -48,7 +48,7 @@ export class ActionRecorder {
 }
 
 // 独立使用
-import { ActionRecorder } from '@page-agent/recorder'
+import { ActionRecorder } from '@page-test/recorder'
 
 const recorder = new ActionRecorder()
 recorder.start()
@@ -60,7 +60,7 @@ const result = await recorder.replay(events)
 #### 5. 与其他包的集成
 ```typescript
 // packages/page-agent/src/PageAgent.ts
-import { ActionRecorder } from '@page-agent/recorder'
+import { ActionRecorder } from '@page-test/recorder'
 
 export class PageAgent extends PageAgentCore {
   private recorder: ActionRecorder
@@ -88,7 +88,7 @@ export class PageAgent extends PageAgentCore {
 ## 一、问题诊断
 
 ### 1.1 当前状态
-- ✅ **录制功能**：已完整实现（`@page-agent/recorder`）
+- ✅ **录制功能**：已完整实现（`@page-test/recorder`）
   - 支持 click、input、scroll、keydown、navigation 事件
   - 多种导出格式（JSON、Markdown、Playwright）
 - ❌ **重放功能**：完全缺失
@@ -162,7 +162,7 @@ export class PageAgent extends PageAgentCore {
                      │
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│              @page-agent/recorder 包                          │
+│              @page-test/recorder 包                          │
 │  ┌─────────────────────────────────────────────────────┐    │
 │  │  ActionRecorder (录制器)                             │    │
 │  │   - start() / stop()                                 │    │

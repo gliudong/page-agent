@@ -148,7 +148,7 @@ packages/recorder/
 #### 完整工作流程
 
 ```typescript
-import { ActionRecorder } from '@page-agent/recorder'
+import { ActionRecorder } from '@page-test/recorder'
 
 // 1. 开始录制
 const recorder = new ActionRecorder()

@@ -34,7 +34,7 @@ export default function App() {
       {/* Left — Protocol docs */}
       <aside className="w-80 shrink-0 border-r flex flex-col bg-muted/20">
         <a
-          href="https://alibaba.github.io/page-agent/"
+          href="https://YOUR_GITHUB_USER.github.io/page-agent/"
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2 px-5 h-12 border-b hover:bg-muted/30 transition-colors"
@@ -55,7 +55,7 @@ export default function App() {
             <p>
               Check out the official{' '}
               <a
-                href="https://github.com/alibaba/page-agent/tree/main/packages/mcp"
+                href="https://github.com/YOUR_GITHUB_USER/page-agent/tree/main/packages/mcp"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline hover:text-foreground"

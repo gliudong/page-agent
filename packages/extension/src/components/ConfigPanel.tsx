@@ -207,7 +207,7 @@ export function ConfigPanel({ config, onSave, onClose }: ConfigPanelProps) {
           <Scale className="size-3 inline-block mr-1 -mt-0.5 text-amber-600" />
           You are using our testing API. By using this you agree to the{' '}
           <a
-            href="https://github.com/alibaba/page-agent/blob/main/docs/terms-and-privacy.md"
+            href="https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/docs/terms-and-privacy.md"
             target="_blank"
             rel="noopener noreferrer"
             className="underline hover:text-foreground"
@@ -348,7 +348,7 @@ export function ConfigPanel({ config, onSave, onClose }: ConfigPanelProps) {
           </span>
 
           <a
-            href="https://github.com/alibaba/page-agent"
+            href="https://github.com/YOUR_GITHUB_USER/page-agent"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1 hover:text-foreground"
@@ -362,7 +362,7 @@ export function ConfigPanel({ config, onSave, onClose }: ConfigPanelProps) {
 
         <div className="flex flex-col items-end">
           <a
-            href="https://alibaba.github.io/page-agent/"
+            href="https://YOUR_GITHUB_USER.github.io/page-agent/"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1 hover:text-foreground"
@@ -372,7 +372,7 @@ export function ConfigPanel({ config, onSave, onClose }: ConfigPanelProps) {
           </a>
 
           <a
-            href="https://github.com/alibaba/page-agent/blob/main/docs/terms-and-privacy.md"
+            href="https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/docs/terms-and-privacy.md"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1 hover:text-foreground"

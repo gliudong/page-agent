@@ -1,13 +1,13 @@
-import { type TestReport, parseTestSpec } from '@page-agent/core'
-import type { AgentStepEvent } from '@page-agent/core'
+import { type TestReport, parseTestSpec } from '@page-test/core'
+import type { AgentStepEvent } from '@page-test/core'
 import type {
   ActionRecorder,
   ExportFormat,
   RecordedEvent,
   TaskCard as TaskCardData,
-} from '@page-agent/recorder'
-import { Panel, type PanelAgentAdapter, type PanelConfig } from '@page-agent/ui'
-import { I18n, type SupportedLanguage } from '@page-agent/ui'
+} from '@page-test/recorder'
+import { Panel, type PanelAgentAdapter, type PanelConfig } from '@page-test/ui'
+import { I18n, type SupportedLanguage } from '@page-test/ui'
 
 import { createTaskCard } from './TaskCard.js'
 import { TaskHistory } from './TaskHistory.js'
@@ -527,12 +527,12 @@ export class RecordingPanel extends Panel {
   async #analyzeIntent(events: RecordedEvent[]): Promise<TaskCardData> {
     // For now, use basic intent recognition
     // TODO: Integrate AIIntentRecognizer when LLM client is available
-    const { IntentRecognizer } = await import('@page-agent/recorder')
+    const { IntentRecognizer } = await import('@page-test/recorder')
     const recognizer = new IntentRecognizer()
     const intent = recognizer.analyzeEvents(events)
 
     // Extract parameters
-    const { TaskParameterExtractor } = await import('@page-agent/recorder')
+    const { TaskParameterExtractor } = await import('@page-test/recorder')
     const paramExtractor = new TaskParameterExtractor()
     const parameters = paramExtractor.extractParameters(events, intent)
 

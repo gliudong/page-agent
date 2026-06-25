@@ -1,4 +1,4 @@
-import type { ReplayResult, TaskCard as TaskCardData } from '@page-agent/recorder'
+import type { ReplayResult, TaskCard as TaskCardData } from '@page-test/recorder'
 
 import styles from './RecordingPanel.module.css'
 

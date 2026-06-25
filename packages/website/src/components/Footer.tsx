@@ -30,7 +30,7 @@ export default function Footer() {
 
           <div className="flex items-center">
             <a
-              href="https://github.com/alibaba/page-agent/blob/main/docs/terms-and-privacy.md"
+              href="https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/docs/terms-and-privacy.md"
               target="_blank"
               rel="noopener noreferrer"
               className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors duration-200 text-sm mr-4"
@@ -54,7 +54,7 @@ export default function Footer() {
               </svg>
             </a>
             <a
-              href="https://github.com/alibaba/page-agent"
+              href="https://github.com/YOUR_GITHUB_USER/page-agent"
               target="_blank"
               rel="noopener noreferrer"
               className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors duration-200"

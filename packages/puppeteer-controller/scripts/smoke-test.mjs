@@ -4,7 +4,7 @@
  * What this does:
  * 1. Ensures the dom-injection IIFE bundle exists (builds it on demand).
  * 2. Bundles src/PuppeteerController.ts → JS with esbuild, remapping the
- *    `@page-agent/page-controller` imports onto DOM-free source so the bundle
+ *    `@page-test/page-controller` imports onto DOM-free source so the bundle
  *    stays Node-runnable (no mask/CSS). This means we exercise the REAL class,
  *    not a re-implementation.
  * 3. Launches a system Chrome, opens an HTML fixture, and asserts that
@@ -47,7 +47,7 @@ function ensureDomBundle() {
 
 // ---------------------------------------------------------------------------
 // 2. Bundle the REAL PuppeteerController with esbuild.
-//    Remap `@page-agent/page-controller` → browserStateBuilder.ts (pure, no mask)
+//    Remap `@page-test/page-controller` → browserStateBuilder.ts (pure, no mask)
 //    and `.../dom-bundle-path` → a virtual module exporting the bundle path.
 // ---------------------------------------------------------------------------
 async function bundleRealController() {
@@ -60,11 +60,11 @@ async function bundleRealController() {
     setup(b) {
       // Main specifier → pure browserStateBuilder source (buildBrowserState lives
       // here; all `import type` references are erased by esbuild).
-      b.onResolve({ filter: /^@page-agent\/page-controller$/ }, () => ({
+      b.onResolve({ filter: /^@page-test\/page-controller$/ }, () => ({
         path: BROWSER_STATE_SRC,
       }))
       // Subpath specifier → virtual module returning the bundle path string.
-      b.onResolve({ filter: /^@page-agent\/page-controller\/dom-bundle-path$/ }, () => ({
+      b.onResolve({ filter: /^@page-test\/page-controller\/dom-bundle-path$/ }, () => ({
         path: virtualBundlePath,
         namespace: 'bundle-path',
       }))

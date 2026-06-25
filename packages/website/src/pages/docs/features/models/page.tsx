@@ -153,7 +153,7 @@ const pageAgent = new PageAgent({
               ? '⚠️ 仅供技术评估和研发用途，禁止用于生产环境。数据通过中国大陆服务器处理。请勿输入任何个人身份信息或敏感数据。使用即表示您同意'
               : '⚠️ Strictly for technical evaluation and R&D only. Data is processed via servers in Mainland China. Do not input any PII or sensitive data. By using this API you agree to the'}{' '}
             <a
-              href="https://github.com/alibaba/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
+              href="https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
               target="_blank"
               rel="noopener noreferrer"
               className="text-blue-500 hover:underline"
@@ -172,7 +172,7 @@ const pageAgent = new PageAgent({
               : 'Proxied via Alibaba Cloud FC (Mainland China) to BaiLian Qwen models'}
             {' · '}
             <a
-              href="https://github.com/alibaba/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
+              href="https://github.com/YOUR_GITHUB_USER/page-agent/blob/main/docs/terms-and-privacy.md#2-testing-api-and-demo-disclaimer--terms-of-use"
               target="_blank"
               rel="noopener noreferrer"
               className="text-blue-500 hover:underline"

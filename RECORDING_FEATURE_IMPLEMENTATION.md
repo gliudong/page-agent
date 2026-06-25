@@ -4,7 +4,7 @@
 
 ### Phase 1: 创建录制器包
 
-已完成 `@page-agent/recorder` 包的创建，包含以下核心模块：
+已完成 `@page-test/recorder` 包的创建，包含以下核心模块：
 
 #### 1. 类型定义 (`src/types.ts`)
 - `RecordedEvent` - 事件类型
@@ -154,11 +154,11 @@ packages/recorder/
 
 ### 构建验证
 ```bash
-✓ @page-agent/page-controller built
-✓ @page-agent/recorder built
-✓ @page-agent/ui built
-✓ @page-agent/llms built
-✓ @page-agent/core built
+✓ @page-test/page-controller built
+✓ @page-test/recorder built
+✓ @page-test/ui built
+✓ @page-test/llms built
+✓ @page-test/core built
 ✓ page-agent built
 ```
 

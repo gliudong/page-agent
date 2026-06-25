@@ -1,10 +1,10 @@
 /// <reference types="vite/client" />
 
 // Ambient declarations for asset imports that unplugin-dts encounters while
-// crawling the TRANSITIVE type graph of externalized @page-agent/* deps.
+// crawling the TRANSITIVE type graph of externalized @page-test/* deps.
 // Without these, dts generation emits TS2307 errors like:
-//   Cannot find module './prompts/system_prompt.md?raw'   (from @page-agent/core)
-//   Cannot find module './SimulatorMask.module.css'        (from @page-agent/page-controller)
+//   Cannot find module './prompts/system_prompt.md?raw'   (from @page-test/core)
+//   Cannot find module './SimulatorMask.module.css'        (from @page-test/page-controller)
 // The packages owning these imports have their own env.d.ts, but those ambient
 // scopes don't carry over when dts bundles types from the consumer's context.
 
