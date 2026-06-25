@@ -46,7 +46,7 @@
         "node": ">=20"
     },
     "scripts": {
-        "build": "echo 'TODO: vite build config for puppeteer-controller' && exit 0",
+        "build": "vite build",
         "prepublishOnly": "node ../../scripts/pre-publish.js",
         "postpublish": "node ../../scripts/post-publish.js"
     },

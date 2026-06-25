@@ -10,7 +10,7 @@
             "default": "./src/PageController.ts"
         },
         "./dom-bundle-path": {
-            "default": "./dist/injection/dom-bundle.js"
+            "default": "./src/dom-bundle-path.js"
         }
     },
     "publishConfig": {
@@ -24,12 +24,13 @@
                 "default": "./dist/lib/page-controller.js"
             },
             "./dom-bundle-path": {
-                "default": "./dist/injection/dom-bundle.js"
+                "default": "./src/dom-bundle-path.js"
             }
         }
     },
     "files": [
-        "dist/"
+        "dist/",
+        "src/dom-bundle-path.js"
     ],
     "description": "Page controller for page-agent - DOM operations and element interactions",
     "keywords": [
