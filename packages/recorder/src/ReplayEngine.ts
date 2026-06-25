@@ -508,7 +508,7 @@ export class ReplayEngine {
    */
   private hasSelectorStrategies(
     elementInfo: EnhancedElementInfo | Record<string, unknown>
-  ): elementInfo is EnhancedElementInfo {
+  ): elementInfo is EnhancedElementInfo & { selectorStrategies: SelectorStrategy[] } {
     return (
       'selectorStrategies' in elementInfo &&
       Array.isArray(elementInfo.selectorStrategies) &&
