@@ -22,7 +22,9 @@ async function createWindow(): Promise<void> {
     height: 1000,
     title: 'page-agent',
     webPreferences: {
-      preload: join(__dirname, 'preload.js'),
+      // vite-plugin-electron outputs preload as ESM (.mjs) since this package
+      // is "type": "module".
+      preload: join(__dirname, 'preload.mjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
