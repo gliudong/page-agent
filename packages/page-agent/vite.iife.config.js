@@ -34,7 +34,7 @@ export default defineConfig(() => ({
   },
   build: {
     lib: {
-      entry: resolve(__dirname, 'src/demo.ts'),
+      entry: resolve(__dirname, 'example/demo.ts'),
       name: 'PageAgent',
       fileName: () => `page-test.demo.js`,
       formats: ['iife'],
