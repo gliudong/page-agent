@@ -431,8 +431,8 @@ npm run dev:demo
 
 ### 参考实现
 
-- Midscene EventRecorder: `/Users/liudong320/workspace/midscene/packages/recorder/src/recorder.ts`
-- Midscene 导航监听: `/Users/liudong320/workspace/midscene/apps/chrome-extension/src/scripts/event-recorder-bridge.ts`
+- Midscene EventRecorder: `/Users/stv320/workspace/midscene/packages/recorder/src/recorder.ts`
+- Midscene 导航监听: `/Users/stv320/workspace/midscene/apps/chrome-extension/src/scripts/event-recorder-bridge.ts`
 
 ## 向后兼容性
 

@@ -16,7 +16,7 @@
         "packages/website"
     ],
     "description": "AI-powered UI agent for web applications",
-    "author": "Simon<gaomeng1900>",
+    "author": "stv",
     "license": "MIT",
     "repository": {
         "type": "git",
