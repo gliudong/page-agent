@@ -47,7 +47,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(__dirname, '../../..')
 const TASK_YAML = process.argv[2]
   ? resolve(process.cwd(), process.argv[2])
-  : join(REPO, 'demo.yaml')
+  : join(__dirname, 'search-weather.yaml')
 
 // Internal packages to stage. The consumer (puppeteer-controller) pulls the
 // others in transitively, but staging all four makes the closure explicit.
@@ -168,51 +168,26 @@ async function main() {
   })
   if (installR.status !== 0) fail('npm install of tarballs failed')
 
-  // 4. Runner INSIDE the consumer project — imports via BARE specifier.
-  //    This is the crux: after tarball install, `@page-agent/puppeteer-controller`
-  //    resolves to dist/*.js with NO workspace symlink, NO .ts. Plain Node.
-  const launchExpr = JSON.stringify({
-    headless: process.env.HEADED === '1' ? false : true,
-    ...(process.env.CHROME_PATH && { executablePath: process.env.CHROME_PATH }),
-  })
-  const runnerCode = [
-    `import { runYamlTask } from '@page-agent/puppeteer-controller'`,
-    ``,
-    `console.log('🤖 LLM:', process.env.LLM_MODEL_NAME, '@', process.env.LLM_BASE_URL)`,
-    `console.log('🌐 Browser:', ${launchExpr}.headless === false ? 'headed' : 'headless')`,
-    `console.log('\\n▶ Running via PUBLISHED package (bare specifier, no bundler)...\\n')`,
-    ``,
-    `const { report } = await runYamlTask({`,
-    `  file: ${JSON.stringify(TASK_YAML)},`,
-    `  llm: {`,
-    `    baseURL: process.env.LLM_BASE_URL,`,
-    `    model: process.env.LLM_MODEL_NAME,`,
-    `    apiKey: process.env.LLM_API_KEY || '',`,
-    `  },`,
-    `  launch: ${launchExpr},`,
-    `})`,
-    ``,
-    `console.log('\\n========== Test Report ==========')`,
-    `if (report.summary) {`,
-    `  console.log('Total:', report.summary.total, 'Passed:', report.summary.passed, 'Failed:', report.summary.failed)`,
-    `}`,
-    `for (const task of report.tasks || []) {`,
-    `  console.log('\\n## ' + task.name)`,
-    `  for (const step of task.steps || []) {`,
-    `    const icon = step.status === 'passed' ? '✓' : step.status === 'failed' ? '✗' : '·'`,
-    `    console.log('  ' + icon + ' [' + (step.type || '?') + '] ' + (step.instruction || ''))`,
-    `    if (step.error) console.log('      ' + step.error)`,
-    `  }`,
-    `}`,
-    `process.exitCode = report.summary?.failed ? 1 : 0`,
-    ``,
-  ].join('\n')
+  // 4. Copy the example + its task yaml into the consumer project, then run it.
+  //    This makes run-yaml-task.mjs the single source of truth for "how to
+  //    consume the published package" — verify-published just sets up the
+  //    install environment, the example IS the runner.
+  const exampleSrc = resolve(__dirname, 'run-yaml-task.mjs')
+  const exampleDefaultTask = resolve(__dirname, 'search-weather.yaml')
   const runnerFile = join(projDir, 'run.mjs')
-  writeFileSync(runnerFile, runnerCode)
+  // If a custom task was passed, copy it as task.yaml; else copy the example
+  // default (search-weather.yaml) so the example's own default path resolves.
+  const isDefault = TASK_YAML === exampleDefaultTask
+  const taskArg = isDefault ? 'search-weather.yaml' : 'task.yaml'
+  copyFileSync(isDefault ? exampleDefaultTask : TASK_YAML, join(projDir, taskArg))
+  copyFileSync(exampleSrc, runnerFile)
 
-  // 5. Execute the consumer runner, passing env through.
-  console.log(`\n🚀 Running consumer via bare specifier (NO bundler bridge)`)
-  const runR = spawnSync('node', ['run.mjs'], { cwd: projDir, env: process.env, stdio: 'inherit' })
+  console.log(`\n🚀 Running the example via bare specifier (NO bundler bridge)`)
+  const runR = spawnSync('node', ['run.mjs', taskArg], {
+    cwd: projDir,
+    env: process.env,
+    stdio: 'inherit',
+  })
 
   // 6. Cleanup.
   console.log(`\n🧹 Cleaning up ${tmpRoot}`)

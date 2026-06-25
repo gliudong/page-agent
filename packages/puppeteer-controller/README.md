@@ -32,6 +32,21 @@ console.log(report.summary)
 
 The YAML format is the same one consumed by the browser-side `PageAgent.runTest` — see [`docs/yaml-test-dsl-spec.md`](../../docs/yaml-test-dsl-spec.md) for the full schema. A worked example lives at the repo root: [`demo.yaml`](../../demo.yaml).
 
+### Run the example in this repo
+
+If you've cloned the repo, there's a self-contained, copy-pasteable example at [`example/run-yaml-task.mjs`](./example/run-yaml-task.mjs) showing the minimal `runYamlTask` call. Because the monorepo is source-first (dev `main` → `src/*.ts`), you can't run it with plain Node directly — use `verify-published.mjs`, which stages the packages as if published, installs them, and runs the example inside that environment:
+
+```bash
+# 1. Build all workspace packages
+npm run build:libs
+
+# 2. Run the example through the published-consumption path
+LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL_NAME=qwen3:14b \
+  node packages/puppeteer-controller/example/verify-published.mjs
+```
+
+The example itself is what you'd copy into your own project after `npm install @page-agent/puppeteer-controller` — see its header for all options (`CHROME_PATH`, `HEADED`, custom task yaml).
+
 ### Environment variables
 
 The runner itself takes config via the `llm` option, but the example script (`scripts/run-demo.mjs`) follows the convention used elsewhere in the repo:
