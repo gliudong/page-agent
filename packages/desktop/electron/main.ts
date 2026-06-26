@@ -22,7 +22,7 @@ async function createWindow(): Promise<void> {
   mainWindow = new BrowserWindow({
     width: 900,
     height: 1000,
-    title: 'page-agent',
+    title: 'page-test',
     webPreferences: {
       // Preload is built as CJS (.cjs) since it uses require('electron').
       preload: join(__dirname, 'preload.cjs'),

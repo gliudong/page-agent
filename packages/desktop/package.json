@@ -1,7 +1,7 @@
 {
     "name": "@page-test/desktop",
     "version": "0.0.1",
-    "description": "Electron desktop app for running YAML tasks with page-agent",
+    "description": "Electron desktop app for running YAML tasks with page-test",
     "type": "module",
     "private": true,
     "main": "dist-electron/main.js",

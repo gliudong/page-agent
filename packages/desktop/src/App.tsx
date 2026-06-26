@@ -62,7 +62,7 @@ export function App() {
   return (
     <div style={styles.container}>
       <header style={styles.header}>
-        <span style={styles.logo}>page-agent</span>
+        <span style={styles.logo}>page-test</span>
         <StatusBadge status={agent.status} />
       </header>
 
