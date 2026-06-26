@@ -10,7 +10,11 @@ import { useEffect, useRef } from 'react'
 interface HistoryEvent {
   type: string
   stepIndex?: number
-  reflection?: string
+  reflection?: {
+    evaluation_previous_goal?: string
+    memory?: string
+    next_goal?: string
+  }
   action?: { name?: string; input?: unknown }
   content?: string
   message?: string
@@ -86,16 +90,20 @@ function ActivityCard({ activity }: { activity: ActivityEvent }) {
 function formatEvent(event: HistoryEvent): { icon: string; label: string; detail?: string } {
   switch (event.type) {
     case 'step':
-      return { icon: '🧠', label: `Step ${event.stepIndex ?? '?'}`, detail: event.reflection }
+      return {
+        icon: '🧠',
+        label: `Step ${event.stepIndex ?? '?'}`,
+        detail: formatReflection(event.reflection),
+      }
     case 'reflection':
-      return { icon: '🧠', label: 'Reflection', detail: event.reflection }
+      return { icon: '🧠', label: 'Reflection', detail: formatReflection(event.reflection) }
     case 'observation':
       return { icon: '👀', label: 'Observation', detail: truncate(event.content) }
     case 'action':
       return {
         icon: '⚡',
         label: `Action: ${event.action?.name ?? 'unknown'}`,
-        detail: JSON.stringify(event.action?.input ?? ''),
+        detail: safeStringify(event.action?.input),
       }
     case 'error':
       return { icon: '❌', label: 'Error', detail: event.message }
@@ -103,6 +111,25 @@ function formatEvent(event: HistoryEvent): { icon: string; label: string; detail
       return { icon: '✅', label: 'Done', detail: event.content }
     default:
       return { icon: '·', label: event.type, detail: event.content ?? event.message }
+  }
+}
+
+/** Serialize the reflection object (evaluation/memory/goal) to a readable string. */
+function formatReflection(r?: HistoryEvent['reflection']): string | undefined {
+  if (!r) return undefined
+  const parts: string[] = []
+  if (r.evaluation_previous_goal) parts.push(`✅ ${r.evaluation_previous_goal}`)
+  if (r.memory) parts.push(`💾 ${r.memory}`)
+  if (r.next_goal) parts.push(`🎯 ${r.next_goal}`)
+  return parts.length > 0 ? parts.join('\n') : undefined
+}
+
+/** JSON.stringify that tolerates unknown types (never throws). */
+function safeStringify(v: unknown): string {
+  try {
+    return typeof v === 'string' ? v : JSON.stringify(v ?? '')
+  } catch {
+    return String(v)
   }
 }
 

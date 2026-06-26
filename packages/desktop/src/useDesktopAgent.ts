@@ -11,7 +11,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 interface HistoryEvent {
   type: string
   stepIndex?: number
-  reflection?: string
+  reflection?: {
+    evaluation_previous_goal?: string
+    memory?: string
+    next_goal?: string
+  }
   action?: { name?: string; input?: unknown }
   content?: string
   message?: string
