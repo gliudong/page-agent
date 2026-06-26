@@ -1,7 +1,7 @@
 export { PuppeteerController } from './PuppeteerController'
 export type { PuppeteerControllerConfig } from './PuppeteerController'
 
-export { runYamlTask } from './run-yaml-task'
+export { runYamlTask, runYamlTaskOnBrowser, buildLaunchArgs } from './run-yaml-task'
 export type {
   RunYamlTaskAgentOptions,
   RunYamlTaskControllerOptions,

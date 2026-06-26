@@ -6,10 +6,10 @@
  * so a `demo.yaml` file can be executed end-to-end from Node — no browser
  * extension required.
  *
- * Pipeline (mirrors `PageAgent.runTest`, packages/page-agent/src/PageAgent.ts):
- *   read yaml → parseTestSpec → launch browser → page.goto →
- *   new PuppeteerController → new PageAgentCore → register testing tools →
- *   testSpecToPrompt → agent.execute → historyToReport → cleanup
+ * Two entry points:
+ * - `runYamlTask(options)` — convenience: launches + closes its own browser.
+ * - `runYamlTaskOnBrowser(browser, options)` — core logic on an EXISTING
+ *   browser. Used by BatchRunner to share one browser across many tasks.
  *
  * @see docs/yaml-test-dsl-spec.md for the YAML schema
  * @see demo.yaml at repo root for a worked example
@@ -25,6 +25,7 @@ import {
 } from '@page-test/core'
 import type { HistoricalEvent, TestReport, TestSpec } from '@page-test/core'
 import { readFileSync } from 'node:fs'
+import type { Browser } from 'puppeteer'
 import puppeteer from 'puppeteer'
 
 import { PuppeteerController } from './PuppeteerController'
@@ -91,7 +92,7 @@ export interface RunYamlTaskOptions {
   yaml?: string
   /** LLM configuration (required). */
   llm: RunYamlTaskLlmConfig
-  /** Browser launch options. Default: `{ headless: true }`. */
+  /** Browser launch options. Default: `{ headless: true }`. Ignored by runYamlTaskOnBrowser. */
   launch?: RunYamlTaskLaunchOptions
   /** Agent tuning options. */
   agent?: RunYamlTaskAgentOptions
@@ -124,60 +125,15 @@ export interface RunYamlTaskResult {
 }
 
 /**
- * Execute a YAML test task file with a Puppeteer-driven PageAgent.
- *
- * The runner owns the full browser lifecycle: it launches puppeteer, navigates
- * to `spec.web.url` (if any), runs the agent, and closes the browser in a
- * `finally` block — even on failure.
- *
- * @throws if neither `file` nor `yaml` is provided, or if the YAML fails validation.
- *
- * @example
- * ```ts
- * import { runYamlTask } from '@page-test/puppeteer-controller'
- *
- * const { report } = await runYamlTask({
- *   file: './demo.yaml',
- *   llm: {
- *     baseURL: process.env.LLM_BASE_URL!,
- *     model: process.env.LLM_MODEL_NAME!,
- *     apiKey: process.env.LLM_API_KEY,
- *   },
- *   launch: { headless: false },
- * })
- * console.log(report.summary)
- * ```
+ * Build puppeteer launch arguments from RunYamlTaskLaunchOptions.
+ * Shared by runYamlTask and BatchRunner so they launch browsers identically.
  */
-export async function runYamlTask(options: RunYamlTaskOptions): Promise<RunYamlTaskResult> {
-  // 1. Resolve YAML content
-  if (!options.file && !options.yaml) {
-    throw new Error('runYamlTask: either `file` or `yaml` must be provided.')
-  }
-  if (options.file && options.yaml) {
-    throw new Error('runYamlTask: `file` and `yaml` are mutually exclusive.')
-  }
-  const yamlContent = options.file ? readFileSync(options.file, 'utf8') : options.yaml!
-
-  // 2. Parse + validate
-  const parseResult = parseTestSpec(yamlContent)
-  if (!parseResult.success || !parseResult.spec) {
-    throw new Error(`Invalid test DSL: ${parseResult.errors?.join(', ')}`)
-  }
-  const spec: TestSpec = parseResult.spec
-
-  // 3. Launch browser — default headless. Omit executablePath when not set so
-  //    puppeteer falls back to its bundled Chromium.
-  const launchOpts = options.launch ?? {}
-
-  // When reusing an existing Chrome profile, Chrome refuses to start headless
-  // against a profile (and the user almost always wants to see it). Default
-  // to headed unless the caller explicitly forces headless.
+export function buildLaunchArgs(
+  launchOpts: RunYamlTaskLaunchOptions
+): Parameters<typeof puppeteer.launch>[0] {
   const usingProfile = Boolean(launchOpts.userDataDir)
   const headless = launchOpts.headless ?? (usingProfile ? false : true)
 
-  // Translate profile reuse into Chrome flags. We pass --user-data-dir as a
-  // CLI arg (NOT puppeteer's `userDataDir` launch option, which would create
-  // a fresh empty dir and ignore the existing profile).
   const extraArgs: string[] = [...(launchOpts.args ?? [])]
   if (launchOpts.userDataDir) {
     extraArgs.push(`--user-data-dir=${launchOpts.userDataDir}`)
@@ -197,33 +153,53 @@ export async function runYamlTask(options: RunYamlTaskOptions): Promise<RunYamlT
   if (launchOpts.devtools) {
     launchArgs.devtools = true
   }
+  return launchArgs
+}
 
-  const browser = await puppeteer.launch(launchArgs)
+/** Resolve + validate YAML, returning the parsed spec. Shared by both entry points. */
+function resolveSpec(options: RunYamlTaskOptions): TestSpec {
+  if (!options.file && !options.yaml) {
+    throw new Error('runYamlTask: either `file` or `yaml` must be provided.')
+  }
+  if (options.file && options.yaml) {
+    throw new Error('runYamlTask: `file` and `yaml` are mutually exclusive.')
+  }
+  const yamlContent = options.file ? readFileSync(options.file, 'utf8') : options.yaml!
+  const parseResult = parseTestSpec(yamlContent)
+  if (!parseResult.success || !parseResult.spec) {
+    throw new Error(`Invalid test DSL: ${parseResult.errors?.join(', ')}`)
+  }
+  return parseResult.spec
+}
+
+/**
+ * Core task execution logic on an EXISTING browser. Does NOT launch or close
+ * the browser — the caller owns the browser lifecycle (e.g. BatchRunner shares
+ * one browser across many tasks).
+ *
+ * Each call creates a fresh `browser.newPage()`, runs the agent, then closes
+ * the page. The browser itself stays open for the next task.
+ */
+export async function runYamlTaskOnBrowser(
+  browser: Browser,
+  options: RunYamlTaskOptions
+): Promise<RunYamlTaskResult> {
+  const spec = resolveSpec(options)
+  const page = await browser.newPage()
 
   try {
-    const page = await browser.newPage()
-
-    // 4. Construct controller AND await init() BEFORE navigating.
-    //    `evaluateOnNewDocument` only fires on the *next* navigation, so it
-    //    must be registered before `page.goto` runs. If we navigated first,
-    //    the first page would load without `window.__pageAgent*` and the
-    //    agent's first observation would crash with
-    //    `__pageAgentUpdateTree is not a function`.
+    // Construct controller AND await init() BEFORE navigating.
     const controller = new PuppeteerController(page, options.controller ?? {})
     await controller.init()
 
-    // 5. Navigate — the agent has no `navigate` tool, so the runner performs
-    //    the initial `page.goto` for `spec.web.url`. This satisfies the
-    //    "Navigate to:" line that `testSpecToPrompt` emits. Because init()
-    //    registered the bundle via evaluateOnNewDocument, the helpers will be
-    //    present on this freshly-loaded document.
+    // Navigate to spec.web.url — the agent has no navigate tool.
     if (spec.web?.url) {
       await page.goto(spec.web.url, { waitUntil: 'domcontentloaded' })
       const waitMs = options.navigateWaitMs ?? 1000
       if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs))
     }
 
-    // 6. Construct agent
+    // Construct agent
     const agent = new PageAgentCore({
       baseURL: options.llm.baseURL,
       model: options.llm.model,
@@ -234,9 +210,7 @@ export async function runYamlTask(options: RunYamlTaskOptions): Promise<RunYamlT
       pageController: controller,
     })
 
-    // 6.5 Wire event callbacks (statuschange / historychange / activity).
-    //    These forward PageAgentCore's EventTarget events to the caller's
-    //    callbacks so a GUI (e.g. Electron renderer) can show live progress.
+    // Wire event callbacks
     if (options.onStatus) {
       agent.addEventListener('statuschange', () => options.onStatus!(agent.status))
     }
@@ -247,28 +221,22 @@ export async function runYamlTask(options: RunYamlTaskOptions): Promise<RunYamlT
       agent.addEventListener('activity', (e) => options.onActivity!((e as CustomEvent).detail))
     }
 
-    // 6.6 AbortSignal: check before execute + listen for abort during execute.
-    //    PageAgentCore doesn't natively accept AbortSignal, so we check it
-    //    before starting and race the execute against the abort event.
+    // AbortSignal check
     if (options.signal?.aborted) {
       throw new DOMException('Task aborted before start', 'AbortError')
     }
 
-    // 7. Register testing tools (parity with PageAgent.runTest:147-150).
-    //    Without these, aiAssert / aiQuery / aiWaitFor steps would have no
-    //    backing tool and the agent could not satisfy them.
+    // Register testing tools
     agent.tools.set('assert', assert)
     agent.tools.set('query', query)
     agent.tools.set('wait_for_condition', wait_for_condition)
 
     try {
-      // 8. DSL → natural-language prompt
       const prompt = testSpecToPrompt(spec)
 
-      // 9. Execute — race against abort signal if provided
+      // Execute — race against abort signal if provided
       let result
       if (options.signal) {
-        // When aborted, stop the agent (it breaks the Re-Act loop) and reject.
         const abortPromise = new Promise<never>((_, reject) => {
           options.signal!.addEventListener('abort', () => {
             agent.stop()
@@ -280,22 +248,37 @@ export async function runYamlTask(options: RunYamlTaskOptions): Promise<RunYamlT
         result = await agent.execute(prompt)
       }
 
-      // 10. History → structured report
       const report = historyToReport(result.history, spec)
-
       return { report, rawHistory: result.history }
     } finally {
-      // 11. Dispose agent (does NOT close the browser — we do that below).
       try {
         agent.dispose()
       } catch {
-        /* swallow: best-effort cleanup */
+        /* best-effort cleanup */
       }
     }
   } finally {
-    // 12. Always close the browser, even on error.
+    // Close the PAGE (not the browser — caller owns that).
+    await page.close().catch(() => {
+      /* best-effort cleanup */
+    })
+  }
+}
+
+/**
+ * Convenience wrapper: launches its own browser, runs the task, closes the
+ * browser. For batch execution with a shared browser, use
+ * {@link runYamlTaskOnBrowser} instead.
+ *
+ * @throws if neither `file` nor `yaml` is provided, or if the YAML fails validation.
+ */
+export async function runYamlTask(options: RunYamlTaskOptions): Promise<RunYamlTaskResult> {
+  const browser = await puppeteer.launch(buildLaunchArgs(options.launch ?? {}))
+  try {
+    return await runYamlTaskOnBrowser(browser, options)
+  } finally {
     await browser.close().catch(() => {
-      /* swallow: best-effort cleanup */
+      /* best-effort cleanup */
     })
   }
 }
