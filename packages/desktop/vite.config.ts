@@ -34,6 +34,20 @@ export default defineConfig({
       preload: {
         // Shortcut of build.rolldownOptions.input on Vite 8
         input: 'electron/preload.ts',
+        vite: {
+          build: {
+            // Preload scripts use `require('electron')` — build as CJS (.cjs)
+            // so Node's ESM loader doesn't reject `require`.
+            // The output file is `preload.cjs` (not `.mjs`).
+            rollupOptions: {
+              external: ['electron'],
+              output: {
+                entryFileNames: 'preload.cjs',
+                format: 'cjs',
+              },
+            },
+          },
+        },
       },
     }),
   ],
