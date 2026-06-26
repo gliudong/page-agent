@@ -12,7 +12,13 @@
 import { runYamlTask } from '@page-test/puppeteer-controller'
 import { type BrowserWindow, ipcMain } from 'electron'
 
-import { type LlmConfig, getLlmConfig, setLlmConfig } from './store.js'
+import {
+  type LlmConfig,
+  getChromePath,
+  getLlmConfig,
+  setChromePath,
+  setLlmConfig,
+} from './store.js'
 
 let currentAbort: AbortController | null = null
 
@@ -21,6 +27,11 @@ export function registerIpc(mainWindow: BrowserWindow): void {
   ipcMain.handle('store:get-llm', () => getLlmConfig())
   ipcMain.handle('store:set-llm', (_e, config: LlmConfig) => {
     setLlmConfig(config)
+    return true
+  })
+  ipcMain.handle('store:get-chrome', () => getChromePath())
+  ipcMain.handle('store:set-chrome', (_e, path: string) => {
+    setChromePath(path)
     return true
   })
 
@@ -34,9 +45,9 @@ export function registerIpc(mainWindow: BrowserWindow): void {
     currentAbort = new AbortController()
     const { signal } = currentAbort
 
-    // Detect system Chrome for executablePath (puppeteer's bundled one
-    // may not be downloaded). On macOS/Linux the common paths are tried.
-    const executablePath = process.env.CHROME_PATH || undefined
+    // Chrome path priority: saved config > env var > puppeteer's bundled Chromium.
+    const storedChrome = getChromePath()
+    const executablePath = storedChrome || process.env.CHROME_PATH || undefined
 
     try {
       const result = await runYamlTask({

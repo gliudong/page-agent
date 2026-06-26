@@ -14,16 +14,29 @@ interface LlmConfig {
 interface Props {
   config: LlmConfig
   onChange: (cfg: LlmConfig) => void
+  chromePath: string
+  onChromePathChange: (path: string) => void
   expanded: boolean
   onToggle: () => void
 }
 
-export function ConfigSection({ config, onChange, expanded, onToggle }: Props) {
+export function ConfigSection({
+  config,
+  onChange,
+  chromePath,
+  onChromePathChange,
+  expanded,
+  onToggle,
+}: Props) {
   const [local, setLocal] = useState(config)
+  const [localChromePath, setLocalChromePath] = useState(chromePath)
 
   // Sync when parent config changes (e.g. loaded from store on mount)
   if (local.baseURL !== config.baseURL && !expanded) {
     setLocal(config)
+  }
+  if (localChromePath !== chromePath && !expanded) {
+    setLocalChromePath(chromePath)
   }
 
   const update = (field: keyof LlmConfig, value: string) => {
@@ -33,6 +46,7 @@ export function ConfigSection({ config, onChange, expanded, onToggle }: Props) {
 
   const handleSave = () => {
     onChange(local)
+    onChromePathChange(localChromePath)
   }
 
   return (
@@ -61,6 +75,12 @@ export function ConfigSection({ config, onChange, expanded, onToggle }: Props) {
             onChange={(v) => update('apiKey', v)}
             placeholder="sk-..."
             type="password"
+          />
+          <Field
+            label="Chrome Path (optional)"
+            value={localChromePath}
+            onChange={(v) => setLocalChromePath(v)}
+            placeholder="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
           />
           <button style={styles.saveBtn} onClick={handleSave}>
             Save

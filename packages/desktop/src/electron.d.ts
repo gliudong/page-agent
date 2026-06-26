@@ -19,6 +19,8 @@ declare global {
 
       getLlmConfig: () => Promise<{ baseURL: string; model: string; apiKey: string }>
       setLlmConfig: (config: { baseURL: string; model: string; apiKey: string }) => Promise<boolean>
+      getChromePath: () => Promise<string>
+      setChromePath: (path: string) => Promise<boolean>
     }
   }
 }

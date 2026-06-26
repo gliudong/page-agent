@@ -29,12 +29,16 @@ export function App() {
   const agent = useDesktopAgent()
   const [yaml, setYaml] = useState(DEFAULT_YAML)
   const [llmConfig, setLlmConfig] = useState({ baseURL: '', model: '', apiKey: '' })
+  const [chromePath, setChromePath] = useState('')
   const [configExpanded, setConfigExpanded] = useState(false)
 
-  // Load saved LLM config on mount
+  // Load saved config on mount
   useEffect(() => {
     void window.electronAPI.getLlmConfig().then((cfg) => {
       if (cfg.baseURL || cfg.model) setLlmConfig(cfg)
+    })
+    void window.electronAPI.getChromePath().then((path) => {
+      if (path) setChromePath(path)
     })
   }, [])
 
@@ -45,6 +49,11 @@ export function App() {
   const handleSaveConfig = (cfg: typeof llmConfig) => {
     setLlmConfig(cfg)
     void window.electronAPI.setLlmConfig(cfg)
+  }
+
+  const handleSaveChromePath = (path: string) => {
+    setChromePath(path)
+    void window.electronAPI.setChromePath(path)
   }
 
   const isRunning = agent.status === 'running'
@@ -74,6 +83,8 @@ export function App() {
       <ConfigSection
         config={llmConfig}
         onChange={handleSaveConfig}
+        chromePath={chromePath}
+        onChromePathChange={handleSaveChromePath}
         expanded={configExpanded}
         onToggle={() => setConfigExpanded(!configExpanded)}
       />

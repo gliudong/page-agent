@@ -43,6 +43,8 @@ const api = {
   getLlmConfig: () => ipcRenderer.invoke('store:get-llm'),
   setLlmConfig: (config: { baseURL: string; model: string; apiKey: string }) =>
     ipcRenderer.invoke('store:set-llm', config),
+  getChromePath: () => ipcRenderer.invoke('store:get-chrome'),
+  setChromePath: (path: string) => ipcRenderer.invoke('store:set-chrome', path),
 }
 
 export type DesktopApi = typeof api

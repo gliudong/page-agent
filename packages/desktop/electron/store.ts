@@ -14,6 +14,10 @@ export interface LlmConfig {
 
 export interface StoreSchema {
   llm: LlmConfig
+  /** Optional Chrome/Chromium executable path. When set, puppeteer uses it
+   * instead of its bundled Chromium. Persisted so the user doesn't need to
+   * set CHROME_PATH env var every launch. */
+  chromePath: string
   // Future fields (not implemented in MVP):
   // history: TaskRunRecord[]
   // savedTasks: { name: string; yaml: string }[]
@@ -24,6 +28,7 @@ export const store = new Store<StoreSchema>({
   name: 'page-agent-desktop',
   defaults: {
     llm: { baseURL: '', model: '', apiKey: '' },
+    chromePath: '',
   },
 })
 
@@ -33,4 +38,12 @@ export function getLlmConfig(): LlmConfig {
 
 export function setLlmConfig(config: LlmConfig): void {
   store.set('llm', config)
+}
+
+export function getChromePath(): string {
+  return store.get('chromePath')
+}
+
+export function setChromePath(path: string): void {
+  store.set('chromePath', path)
 }
